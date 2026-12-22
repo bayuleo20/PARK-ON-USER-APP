@@ -35,6 +35,12 @@ String formatPhone(String e164) {
   return m == null ? local : '${m[1]}-${m[2]}-${m[3]}';
 }
 
+/// Email yang dirapikan, atau null jika jelas salah ketik. Server tetap memvalidasi.
+String? cleanEmail(String input) {
+  final e = input.trim().toLowerCase();
+  return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(e) ? e : null;
+}
+
 const _days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const _months = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', //

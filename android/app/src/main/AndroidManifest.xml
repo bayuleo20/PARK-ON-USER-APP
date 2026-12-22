@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Scan QR kendaraan dan tempel kartu. Keduanya opsional: app tetap jalan di HP tanpa NFC atau kamera. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
 
     <!-- allowBackup=false: token, QR, dan karcis tidak boleh ikut dipulihkan ke HP lain
          (kunci Keystore tidak ikut backup, jadi data terenkripsinya tidak bisa dibuka). -->

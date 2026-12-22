@@ -96,7 +96,7 @@ void main() {
       final reopened = AccountController(auth: env.auth, store: env.store, clock: () => env.now);
       await reopened.loadCache();
       await reopened.refresh();
-      expect(reopened.account!.vehicles.single.balance, 50000);
+      expect(reopened.account!.wallets.single.balance, 50000);
       expect(reopened.error, isA<NetworkException>());
       expect(reopened.cachedQr('v1'), 'PV1.lama');
     });
@@ -105,7 +105,7 @@ void main() {
       final env = TestEnv();
       await env.login();
       await env.account.fetchQr('v1');
-      env.on('GET /v1/user/vehicles/v1/qr', (_) => apiError(404, 'qr_not_active', 'x'));
+      env.on('GET /v1/user/wallets/v1/qr', (_) => apiError(404, 'qr_not_active', 'x'));
       expect(await env.account.fetchQr('v1'), isNull);
       expect(env.account.cachedQr('v1'), isNull);
     });

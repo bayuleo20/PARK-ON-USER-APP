@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart' show Size;
+import 'package:flutter/widgets.dart' show BuildContext, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,7 +12,10 @@ import 'package:park_on_user/core/auth_service.dart';
 import 'package:park_on_user/core/config.dart';
 import 'package:park_on_user/core/secure_store.dart';
 import 'package:park_on_user/data/account_controller.dart';
+import 'package:park_on_user/data/card_controller.dart';
 import 'package:park_on_user/data/ticket_controller.dart';
+import 'package:park_on_user/device/card_reader.dart';
+import 'package:park_on_user/device/qr_tools.dart';
 
 typedef Handler = Future<http.Response> Function(http.Request);
 
@@ -29,7 +33,7 @@ class TestEnv {
     on('POST /v1/user/refresh', (_) => jsonResp(200, tokens()));
     on('POST /v1/user/logout', (_) => http.Response('', 204));
     on('GET /v1/user/me', (_) => jsonResp(200, me));
-    on('GET /v1/user/vehicles/v1/qr', (_) => jsonResp(200, qrBody('PV1.lama')));
+    on('GET /v1/user/wallets/v1/qr', (_) => jsonResp(200, qrBody('PV1.lama')));
   }
 
   DateTime now = DateTime(2026, 12, 22, 9);
@@ -39,10 +43,9 @@ class TestEnv {
   final _handlers = <String, Handler>{};
   int _issued = 0;
 
-  Map<String, dynamic> me = {
-    'phone': '+62813****1111',
-    'vehicles': [vehicleJson()],
-  };
+  Map<String, dynamic> me = meJson([walletJson()]);
+  final cardReader = FakeCardReader();
+  final qrTools = FakeQrTools();
 
   late final transport = ApiTransport(
     baseUrl: Uri.parse('http://test.local'),
@@ -55,6 +58,7 @@ class TestEnv {
   );
   late final auth = AuthService(transport: transport, store: store, clock: () => now);
   late final account = AccountController(auth: auth, store: store, clock: () => now);
+  late final cards = CardController(transport: transport, store: store);
   late final tickets = TicketController(transport: transport, store: store, clock: () => now);
 
   void on(String route, http.Response Function(http.Request) h) => _handlers[route] = (r) async => h(r);
@@ -72,7 +76,7 @@ class TestEnv {
     };
   }
 
-  Future<void> login() => auth.verifyOtp(phone: '+6281300001111', code: '123456');
+  Future<void> login() => auth.verifyOtp(email: 'siti@contoh.com', code: '123456');
 
   Future<void> pumpApp(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -83,6 +87,9 @@ class TestEnv {
       auth: auth,
       account: account,
       tickets: tickets,
+      cards: cards,
+      cardReader: cardReader,
+      qrTools: qrTools,
       clock: () => now,
       child: const ParkOnUserApp(),
     ));
@@ -90,8 +97,73 @@ class TestEnv {
   }
 }
 
-Map<String, dynamic> vehicleJson({int balance = 50000, bool qrActive = true, String cardStatus = 'assigned'}) => {
+/// NFC palsu: [emit] sama dengan event dari kode native.
+class FakeCardReader implements CardReader {
+  final _events = StreamController<Object?>.broadcast();
+  String status = 'on';
+  int started = 0;
+  int settingsOpened = 0;
+
+  void emit(Object? event) => _events.add(event);
+  void tapCard(String uid) => emit({'uid': uid, 'type': 'A'});
+  bool get isListening => _events.hasListener;
+
+  @override
+  Stream<CardEvent> events() {
+    scheduleMicrotask(() => emit({'status': status}));
+    return _events.stream.map(CardEvent.parse).where((e) => e != null).cast<CardEvent>();
+  }
+
+  @override
+  Future<void> start() async => started++;
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+}
+
+class FakeQrTools implements QrTools {
+  String? camera;
+  String? gallery;
+  final shared = <String>[];
+
+  @override
+  Future<String?> scan(BuildContext context) async => camera;
+
+  @override
+  Future<String?> fromGallery() async => gallery ?? (throw const QrToolsFailure('Tidak ada QR yang terbaca.'));
+
+  @override
+  Future<void> shareQr({required String qr, required String plate}) async => shared.add('$plate|$qr');
+
+  @override
+  Future<void> shareText(String text) async => shared.add(text);
+}
+
+Map<String, dynamic> meJson(List<Map<String, dynamic>> wallets, {String? phone = '+62813****1111'}) =>
+    {'email': 's***@contoh.com', 'phone': phone, 'wallets': wallets};
+
+Map<String, dynamic> memberJson(String id, {bool owner = false, bool you = false}) => {
+      'id': id,
+      'email': '$id***@contoh.com',
+      'role': owner ? 'owner' : 'member',
+      'is_you': you,
+      'joined_at': '2026-12-21T03:00:00Z',
+    };
+
+Map<String, dynamic> walletJson({
+  int balance = 50000,
+  bool qrActive = true,
+  String cardStatus = 'assigned',
+  bool owner = true,
+  List<Map<String, dynamic>>? members,
+}) =>
+    {
       'id': 'v1',
+      'active': true,
+      'role': owner ? 'owner' : 'member',
+      'member_id': 'm1',
+      'max_members': 10,
+      'members': members ?? [memberJson('m1', owner: true, you: true)],
       'plate_no': 'N1234AB',
       'vehicle_type': 'motor',
       'balance': balance,
@@ -102,7 +174,7 @@ Map<String, dynamic> vehicleJson({int balance = 50000, bool qrActive = true, Str
       ],
     };
 
-Map<String, dynamic> qrBody(String qr) => {'vehicle_id': 'v1', 'plate_no': 'N1234AB', 'qr': qr, 'qr_version': 1};
+Map<String, dynamic> qrBody(String qr) => {'wallet_id': 'v1', 'plate_no': 'N1234AB', 'qr': qr, 'qr_version': 1};
 
 Map<String, dynamic> ticketJson({String qr = 'https://contoh.id/karcis#PO1.abc', String useDate = '2026-12-22'}) => {
       'outcome': 'accepted',
@@ -144,6 +216,7 @@ class FakeGateway {
   FakeGateway(TestEnv env) {
     env
       ..on('POST /v1/user/topups', (_) => jsonResp(200, topupJson(status, balance: status == 'paid' ? 100000 : 50000)))
+      ..on('POST /v1/public/topups', (_) => jsonResp(200, topupJson(status, balance: status == 'paid' ? 100000 : 50000)))
       ..on('POST /v1/public/tickets', (_) => jsonResp(200, status == 'paid' ? ticketJson() : ticketPendingJson()))
       ..on('GET /v1/public/payments/p1', (_) => jsonResp(200, {'payment_id': 'p1', 'status': status}))
       ..on('GET /v1/public/payments/p2', (_) => jsonResp(200, {'payment_id': 'p2', 'status': status}));
