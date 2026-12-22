@@ -116,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (sent == null)
               ListenableBuilder(
                 listenable: tickets,
-                builder: (context, _) => tickets.upcoming.isEmpty
+                builder: (context, _) => tickets.upcoming.isEmpty && tickets.orders.isEmpty
                     ? const SizedBox.shrink()
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,6 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           const Divider(height: 32),
                           Text('Karcis di HP ini', style: Theme.of(context).textTheme.titleMedium),
+                          if (tickets.orders.isNotEmpty) PendingTickets(tickets.orders),
                           for (final t in tickets.upcoming) TicketTile(t),
                         ],
                       ),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:park_on_user/app/qris_view.dart';
 import 'package:park_on_user/app/widgets.dart';
 import 'package:park_on_user/data/models.dart';
 import 'package:park_on_user/features/tickets/ticket_screen.dart';
@@ -58,7 +59,7 @@ void main() {
 
   testWidgets('isi saldo dengan nominal ketikan', (tester) async {
     final env = TestEnv()
-      ..on('POST /v1/user/topups', (_) => jsonResp(200, {'amount': 75000, 'balance': 125000}));
+      ..on('POST /v1/user/topups', (_) => jsonResp(200, {...topupJson('paid', balance: 125000), 'amount': 75000}));
     await env.login();
     await env.pumpApp(tester);
     await tap(tester, 'Isi saldo');
@@ -70,6 +71,52 @@ void main() {
     await tap(tester, 'Bayar Rp75.000');
     expect(find.text('Saldo sekarang Rp125.000'), findsOneWidget);
     expect(env.callsTo('POST /v1/user/topups').single.body, contains('"amount":75000'));
+  });
+
+  // Layar QRIS terus memantau status, jadi pumpAndSettle hanya dipakai setelah layarnya hilang.
+  testWidgets('isi saldo dengan QRIS: tunggu lunas, tutup layar, lanjutkan', (tester) async {
+    final env = TestEnv();
+    final gateway = FakeGateway(env);
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Isi saldo');
+    await tap(tester, 'Bayar Rp50.000');
+    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.text('Salin alamat QRIS'), findsOneWidget);
+    await tester.pump(QrisView.pollInterval);
+    expect(find.textContaining('Saldo bertambah'), findsNothing);
+
+    await back(tester);
+    expect(find.text('Isi saldo belum selesai dibayar'), findsOneWidget);
+    await tap(tester, 'Lanjutkan');
+    env.offline = true;
+    await tester.pump(QrisView.pollInterval);
+    await tester.pump();
+    expect(find.text('Status pembayaran belum bisa dicek'), findsOneWidget);
+    env.offline = false;
+    gateway.status = 'paid';
+    await tester.pump(QrisView.pollInterval);
+    await tester.pumpAndSettle();
+    expect(find.text('Saldo bertambah Rp50.000'), findsOneWidget);
+    expect(find.text('Saldo sekarang Rp100.000'), findsOneWidget);
+    await tap(tester, 'Selesai');
+    expect(find.text('Isi saldo belum selesai dibayar'), findsNothing);
+  });
+
+  testWidgets('QRIS kedaluwarsa kembali ke pilihan nominal', (tester) async {
+    final env = TestEnv();
+    final gateway = FakeGateway(env);
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Isi saldo');
+    await tap(tester, 'Bayar Rp50.000');
+    gateway.status = 'expired';
+    await tester.pump(QrisView.pollInterval);
+    await tester.pumpAndSettle();
+    expect(find.text('Waktu pembayaran habis'), findsOneWidget);
+    await tap(tester, 'Buat pembayaran baru');
+    expect(find.text('Pilih nominal'), findsOneWidget);
+    expect(env.account.topupOrders, isEmpty);
   });
 
   testWidgets('blokir kartu meminta konfirmasi', (tester) async {
@@ -124,6 +171,22 @@ void main() {
     expect(find.text('Karcis di HP ini'), findsOneWidget);
     expect(find.text('N 77 CD'), findsOneWidget);
     expect(env.store.values.keys, ['tickets']);
+  });
+
+  testWidgets('karcis QRIS yang belum dibayar bisa dilanjutkan dari layar masuk', (tester) async {
+    final env = TestEnv();
+    final gateway = FakeGateway(env);
+    await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');
+    await env.pumpApp(tester);
+    await tap(tester, 'Lanjutkan');
+    expect(find.text('Rp2.000'), findsOneWidget);
+    gateway.status = 'paid';
+    await tester.pump(QrisView.pollInterval);
+    await tester.pumpAndSettle();
+    expect(find.byType(TicketScreen), findsOneWidget);
+    await back(tester);
+    expect(find.text('Pembayaran karcis belum selesai'), findsNothing);
+    expect(find.text('N 77 CD'), findsOneWidget);
   });
 
   testWidgets('huruf besar 2x di layar kecil tidak meluber', (tester) async {

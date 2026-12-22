@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/qris_view.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
@@ -121,6 +122,16 @@ class _VehicleCardState extends State<_VehicleCard> {
                 padding: EdgeInsets.only(top: 8),
                 child: StatusBanner(tone: Tone.warning, title: 'Saldo habis. Isi saldo sebelum parkir.'),
               ),
+            for (final o in Services.of(context).account.topupOrders)
+              if (o.body['vehicle_id'] == v.id)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: PendingPaymentBanner(
+                    title: 'Isi saldo belum selesai dibayar',
+                    order: o,
+                    onOpen: () => _open(TopupScreen(vehicle: v, order: o)),
+                  ),
+                ),
             const SizedBox(height: 16),
             BusyButton(
               label: v.qrActive ? 'Tampilkan QR' : 'Buat QR',

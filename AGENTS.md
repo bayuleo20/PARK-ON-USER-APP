@@ -19,7 +19,9 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Pengguna tidak bisa mendaftarkan kendaraan atau kartu dari app; itu di petugas atau merchant.
 - Karcis sekali beli **tidak punya saldo dan tidak bisa diisi**. Plat di karcis tidak bisa diubah setelah dibayar.
 - Petugas tidak menerima tunai. Jangan menulis teks yang menyuruh membayar tunai ke petugas.
-- Pembayaran dan OTP masih **dummy**. Catatan "Uji coba" dihapus saat payment gateway nyata dipasang.
+- Isi saldo dan karcis dibayar dengan QRIS Midtrans atau dummy, mengikuti backend. App harus jalan dengan keduanya.
+  Lunas atau tidaknya hanya ditentukan server. Catatan "Uji coba" dihapus saat Park-On menerima uang sungguhan.
+- OTP masih **dummy**.
 
 ## Kode
 
@@ -29,6 +31,8 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Refresh token **sekali pakai**, jadi refresh hanya lewat `AuthService` (diserialkan). Jangan menambah jalur lain.
 - Permintaan yang memotong uang memakai kunci idempoten dari `PendingKeys`. Kunci dipakai ulang sampai server
   memberi jawaban pasti, supaya sinyal putus tidak membuat bayar dobel.
+- Pembelian yang belum dibayar disimpan di `PaymentOrders` sebelum QRIS tampil. Hasilnya diambil dengan mengirim
+  ulang permintaan yang sama (kunci idempoten sama) setelah server menyatakan lunas.
 - Uang: rupiah integer, jangan float.
 - Token, isi QR, dan karcis hanya disimpan di `SecureStore`. Jangan dicatat di log.
 - QR kendaraan dan karcis harus bisa dibuka **tanpa sinyal**. Karcis tetap ada setelah keluar akun,

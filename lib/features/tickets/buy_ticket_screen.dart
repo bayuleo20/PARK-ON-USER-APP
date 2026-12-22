@@ -7,6 +7,7 @@ import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import 'ticket_payment_screen.dart';
 import 'ticket_screen.dart';
 
 /// Beli karcis harian, satu pertanyaan per layar supaya mudah diikuti semua kalangan.
@@ -110,11 +111,13 @@ class _BuyTicketScreenState extends State<BuyTicketScreen> {
       _error = null;
     });
     try {
-      final t = await Services.of(context)
+      final r = await Services.of(context)
           .tickets
           .buy(locationId: _location!.id, type: _type!, date: _date!, plate: _cleanPlate);
       if (!mounted) return;
-      await Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => TicketScreen(ticket: t)));
+      await Navigator.pushReplacement(context, MaterialPageRoute<void>(
+        builder: (_) => r.order != null ? TicketPaymentScreen(order: r.order!) : TicketScreen(ticket: r.ticket!),
+      ));
     } on ApiFailure catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {

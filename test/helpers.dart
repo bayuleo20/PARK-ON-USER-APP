@@ -113,3 +113,41 @@ Map<String, dynamic> ticketJson({String qr = 'https://contoh.id/karcis#PO1.abc',
       'price': 2000,
       'qr': qr,
     };
+
+const _qris = '00020101021226QRIS.CONTOH';
+const sandboxUrl = 'https://api.sandbox.midtrans.com/v2/qris/x/qr-code';
+
+Map<String, dynamic> topupJson(String status, {int balance = 50000}) => {
+      'payment_id': 'p1',
+      'status': status,
+      'plate_no': 'N1234AB',
+      'amount': 50000,
+      'balance': balance,
+      if (status == 'pending') ...{'qr_string': _qris, 'qr_url': sandboxUrl, 'expires_at': '2026-12-22T02:15:00Z'},
+    };
+
+Map<String, dynamic> ticketPendingJson() => {
+      'outcome': 'payment_pending',
+      'replayed': false,
+      'plate_no': 'N77CD',
+      'use_date': '2026-12-22',
+      'area_name': 'Kabupaten Malang',
+      'price': 2000,
+      'payment_id': 'p2',
+      'payment_qr_string': _qris,
+      'payment_qr_url': sandboxUrl,
+      'payment_expires_at': '2026-12-22T02:15:00Z',
+    };
+
+/// Backend dengan payment gateway: hasil baru terbit setelah [status] menjadi `paid`.
+class FakeGateway {
+  FakeGateway(TestEnv env) {
+    env
+      ..on('POST /v1/user/topups', (_) => jsonResp(200, topupJson(status, balance: status == 'paid' ? 100000 : 50000)))
+      ..on('POST /v1/public/tickets', (_) => jsonResp(200, status == 'paid' ? ticketJson() : ticketPendingJson()))
+      ..on('GET /v1/public/payments/p1', (_) => jsonResp(200, {'payment_id': 'p1', 'status': status}))
+      ..on('GET /v1/public/payments/p2', (_) => jsonResp(200, {'payment_id': 'p2', 'status': status}));
+  }
+
+  String status = 'pending';
+}

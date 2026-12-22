@@ -1,6 +1,7 @@
 import '../core/format.dart';
+import 'payment_orders.dart';
 
-/// Model balasan API pengguna. Acuan: `api/openapi.yaml` 0.14.0 di repo PARK-ON-BACKEND.
+/// Model balasan API pengguna. Acuan: `api/openapi.yaml` 0.15.0 di repo PARK-ON-BACKEND.
 enum VehicleType {
   motor('motor', 'Motor'),
   mobil('mobil', 'Mobil'),
@@ -133,6 +134,7 @@ String ticketOutcomeText(String outcome) => switch (outcome) {
       'tariff_not_configured' => 'Tarif untuk jenis kendaraan ini belum diatur di lokasi ini.',
       'tariff_unsupported' => 'Karcis harian tidak tersedia untuk tarif di lokasi ini.',
       'payment_unavailable' => 'Pembayaran online belum tersedia. Silakan beli karcis ke petugas parkir.',
+      'payment_failed' || 'payment_expired' => 'Pembayaran tidak berhasil. Tekan bayar sekali lagi.',
       _ => 'Karcis tidak bisa dijual saat ini. Coba lagi nanti.',
     };
 
@@ -196,13 +198,36 @@ class TicketStatus {
 }
 
 class TopupResult {
-  const TopupResult({required this.amount, required this.balance});
+  const TopupResult({required this.amount, required this.balance, required this.status, this.plateNo, this.payment});
 
-  factory TopupResult.fromJson(Map<String, dynamic> j) =>
-      TopupResult(amount: j['amount'] as int, balance: j['balance'] as int);
+  factory TopupResult.fromJson(Map<String, dynamic> j) {
+    final qr = j['qr_string'] as String?;
+    return TopupResult(
+      amount: j['amount'] as int,
+      balance: j['balance'] as int,
+      status: PaymentStatus.parse(j['status']),
+      plateNo: j['plate_no'] as String?,
+      payment: qr == null
+          ? null
+          : QrisPayment(
+              id: j['payment_id'] as String,
+              amount: j['amount'] as int,
+              qrString: qr,
+              qrUrl: j['qr_url'] as String?,
+              expiresAt: DateTime.tryParse(j['expires_at'] as String? ?? '')?.toLocal(),
+            ),
+    );
+  }
 
   final int amount;
+
+  /// Baru bertambah setelah [status] paid.
   final int balance;
+  final PaymentStatus status;
+  final String? plateNo;
+
+  /// QRIS yang harus dibayar, hanya saat [status] pending.
+  final QrisPayment? payment;
 }
 
 const topupMin = 10000;

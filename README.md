@@ -10,7 +10,7 @@ App untuk petugas parkir ada di repo lain.
 - Karcis: beli untuk lokasi dan tanggal tertentu, simpan di HP, tampilkan QR tanpa sinyal.
 - Akun dan bantuan.
 
-Pembayaran dan OTP masih simulasi, mengikuti backend. Riwayat parkir, notifikasi, komplain, dan tunggakan
+Isi saldo dan karcis dibayar dengan QRIS Midtrans atau simulasi, mengikuti backend. OTP masih simulasi. Riwayat parkir, notifikasi, komplain, dan tunggakan
 belum ada karena endpoint-nya belum ada di backend.
 
 ## Menjalankan
