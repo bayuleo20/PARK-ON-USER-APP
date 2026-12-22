@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/qris_view.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import '../../data/payment_orders.dart';
 import 'buy_ticket_screen.dart';
+import 'ticket_payment_screen.dart';
 import 'ticket_screen.dart';
 
 /// Karcis harian yang dibeli di HP ini.
@@ -32,6 +35,7 @@ class TicketsTab extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Beli karcis'),
           ),
+          if (tickets.orders.isNotEmpty) PendingTickets(tickets.orders),
           if (tickets.upcoming.isNotEmpty) Text('Bisa dipakai', style: text.titleMedium),
           for (final t in tickets.upcoming) TicketTile(t),
           if (tickets.past.isNotEmpty) Text('Sudah lewat', style: text.titleMedium),
@@ -40,6 +44,29 @@ class TicketsTab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Karcis yang menunggu dibayar. Tampil juga di layar masuk, karena karcis tidak terikat akun.
+class PendingTickets extends StatelessWidget {
+  const PendingTickets(this.orders, {super.key});
+
+  final List<PaymentOrder> orders;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          for (final o in orders)
+            PendingPaymentBanner(
+              title: 'Pembayaran karcis belum selesai',
+              order: o,
+              onOpen: () => unawaited(
+                Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TicketPaymentScreen(order: o))),
+              ),
+            ),
+        ],
+      );
 }
 
 class TicketTile extends StatelessWidget {

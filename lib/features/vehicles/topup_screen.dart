@@ -1,17 +1,22 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/qris_view.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import '../../data/payment_orders.dart';
 
 /// Isi saldo satu plat: pilih nominal, bayar, lalu hasilnya tampil di layar yang sama.
 class TopupScreen extends StatefulWidget {
-  const TopupScreen({super.key, required this.vehicle});
+  const TopupScreen({super.key, required this.vehicle, this.order});
 
   final OwnedVehicle vehicle;
+
+  /// Lanjutkan pembayaran yang belum selesai.
+  final PaymentOrder? order;
 
   @override
   State<TopupScreen> createState() => _TopupScreenState();
@@ -23,6 +28,7 @@ class _TopupScreenState extends State<TopupScreen> {
   bool _busy = false;
   ApiFailure? _error;
   TopupResult? _done;
+  late PaymentOrder? _order = widget.order;
 
   @override
   void dispose() {
@@ -46,7 +52,11 @@ class _TopupScreenState extends State<TopupScreen> {
     });
     try {
       final r = await Services.of(context).account.topup(widget.vehicle.id, _amount!);
-      if (mounted) setState(() => _done = r);
+      if (!mounted) return;
+      setState(() {
+        _done = r.result;
+        _order = r.order;
+      });
     } on ApiFailure catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -54,12 +64,32 @@ class _TopupScreenState extends State<TopupScreen> {
     }
   }
 
+  Future<void> _finish(PaymentOrder o) async {
+    final r = await Services.of(context).account.finishTopup(o);
+    if (mounted) setState(() => _done = r);
+  }
+
+  Future<void> _close(PaymentOrder o) async {
+    await Services.of(context).account.discardTopup(o);
+    if (mounted) setState(() => _order = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final done = _done;
+    final order = _order;
     return Scaffold(
       appBar: AppBar(title: const Text('Isi saldo')),
-      body: PageBody(children: done != null ? _success(context, done) : _form(context)),
+      body: PageBody(
+        children: done != null
+            ? _success(context, done)
+            : order != null
+                ? [
+                    Center(child: PlateView(widget.vehicle.plate)),
+                    QrisView(payment: order.payment, onPaid: () => _finish(order), onClosed: () => _close(order)),
+                  ]
+                : _form(context),
+      ),
     );
   }
 

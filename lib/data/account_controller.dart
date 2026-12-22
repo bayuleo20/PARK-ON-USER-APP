@@ -6,6 +6,7 @@ import '../core/api_exception.dart';
 import '../core/auth_service.dart';
 import '../core/secure_store.dart';
 import 'models.dart';
+import 'payment_orders.dart';
 import 'pending_keys.dart';
 
 /// Kendaraan milik pengguna yang masuk: saldo, kartu, QR, dan isi saldo.
@@ -23,6 +24,7 @@ class AccountController extends ChangeNotifier {
   final SecureStore _store;
   final DateTime Function() _clock;
   final _pending = PendingKeys();
+  late final _orders = PaymentOrders(_store, 'account.topups');
 
   Account? account;
 
@@ -34,6 +36,9 @@ class AccountController extends ChangeNotifier {
   bool loading = false;
 
   Map<String, String> _qr = {};
+
+  /// Isi saldo yang QRIS-nya belum selesai dibayar.
+  List<PaymentOrder> get topupOrders => _orders.items;
 
   /// Naik setiap kali sesi berganti, supaya balasan yang terlambat dari akun lama dibuang.
   int _session = 0;
@@ -51,6 +56,7 @@ class AccountController extends ChangeNotifier {
     } on Object {
       // Salinan rusak: muat dari server.
     }
+    await _orders.load();
     notifyListeners();
   }
 
@@ -120,15 +126,55 @@ class AccountController extends ChangeNotifier {
     await refresh();
   }
 
-  Future<TopupResult> topup(String vehicleId, int amount) async {
-    final result = await _pending.run('$vehicleId|$amount', (key) async {
-      final r = await _auth.authorized('POST', '/v1/user/topups',
-          body: {'client_txn_id': key, 'vehicle_id': vehicleId, 'amount': amount});
-      return TopupResult.fromJson(r!);
+  /// Isi saldo. Hasilnya saldo baru, atau pesanan yang harus dibayar dengan QRIS (selesaikan dengan
+  /// [finishTopup]). Melempar [TopupFailed] jika pembayarannya tidak bisa dilanjutkan.
+  Future<({TopupResult? result, PaymentOrder? order})> topup(String vehicleId, int amount) async {
+    final session = _session;
+    final done = await _pending.run('$vehicleId|$amount', (key) async {
+      final body = {'client_txn_id': key, 'vehicle_id': vehicleId, 'amount': amount};
+      final r = await _sendTopup(body);
+      final payment = r.payment;
+      if (r.status == PaymentStatus.paid) return (result: r, order: null);
+      if (r.status != PaymentStatus.pending || payment == null) throw const TopupFailed();
+      final order = PaymentOrder(body: body, payment: payment, plateNo: r.plateNo ?? '');
+      if (session == _session) await _orders.add(order);
+      return (result: null, order: order);
     });
-    await refresh();
-    return result;
+    done.order == null ? await refresh() : notifyListeners();
+    return done;
   }
+
+  /// Ambil saldo baru dari pesanan yang sudah lunas. Aman diulang: kunci idempotennya sama.
+  Future<TopupResult> finishTopup(PaymentOrder order) async {
+    final r = await _sendTopup(order.body);
+    if (r.status != PaymentStatus.paid) throw const TopupFailed();
+    await discardTopup(order);
+    await refresh();
+    return r;
+  }
+
+  /// Pesanan dibatalkan, gagal, atau kedaluwarsa.
+  Future<void> discardTopup(PaymentOrder order) async {
+    await _orders.remove(order);
+    notifyListeners();
+  }
+
+  /// Tuntaskan isi saldo yang dibayar saat app tertutup, dan buang pesanan yang sudah tidak berlaku.
+  Future<void> syncTopups() async {
+    for (final o in topupOrders) {
+      try {
+        // Kunci idempoten sama: server hanya mencocokkan status, tidak membuat pembayaran baru.
+        final r = await _sendTopup(o.body);
+        if (r.status != PaymentStatus.pending) await discardTopup(o);
+        if (r.status == PaymentStatus.paid) await refresh();
+      } on ApiFailure {
+        // Pesanan tetap tersimpan dan bisa dilanjutkan dari layar.
+      }
+    }
+  }
+
+  Future<TopupResult> _sendTopup(Map<String, dynamic> body) async =>
+      TopupResult.fromJson((await _auth.authorized('POST', '/v1/user/topups', body: body))!);
 
   /// Hapus semua data akun dari HP. Karcis tidak ikut dihapus (lihat TicketController).
   Future<void> clear() async {
@@ -141,6 +187,7 @@ class AccountController extends ChangeNotifier {
     notifyListeners();
     await _store.delete(_kAccount);
     await _store.delete(_kQr);
+    await _orders.clear();
   }
 
   Future<void> _saveQr(String vehicleId, String? qr) async {
@@ -148,4 +195,12 @@ class AccountController extends ChangeNotifier {
     qr == null ? _qr.remove(vehicleId) : _qr[vehicleId] = qr;
     await _store.write(_kQr, jsonEncode(_qr));
   }
+}
+
+/// Pembayaran gagal atau kedaluwarsa sebelum lunas. Percobaan berikutnya adalah pembayaran baru.
+class TopupFailed extends ApiFailure {
+  const TopupFailed();
+
+  @override
+  String get userMessage => 'Pembayaran tidak berhasil. Tekan bayar sekali lagi.';
 }

@@ -95,9 +95,9 @@ class CheckoutNotice extends StatelessWidget {
 class Note extends StatelessWidget {
   const Note(this.text, {super.key, this.center = false});
 
-  /// Dihapus saat payment gateway sungguhan dipasang.
+  /// Dihapus saat Park-On mulai menerima uang sungguhan.
   const Note.trialPayment({super.key})
-      : text = 'Uji coba: pembayaran masih simulasi dan langsung dianggap lunas.',
+      : text = 'Uji coba: pembayaran belum memakai uang sungguhan.',
         center = true;
 
   final String text;

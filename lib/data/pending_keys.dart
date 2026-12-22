@@ -14,8 +14,15 @@ class PendingKeys {
       final r = await send(key);
       _keys.remove(content);
       return r;
+    } on NetworkException {
+      rethrow;
     } on ApiException catch (e) {
-      if (!e.isRetryable) _keys.remove(content);
+      // QRIS gagal dibuat di payment gateway: kunci lama sudah tercatat gagal, jadi harus kunci baru.
+      if (!e.isRetryable || e.code == 'payment_gateway_error') _keys.remove(content);
+      rethrow;
+    } on ApiFailure {
+      // Server sudah menjawab pasti (mis. karcis ditolak atau pembayaran gagal).
+      _keys.remove(content);
       rethrow;
     }
   }

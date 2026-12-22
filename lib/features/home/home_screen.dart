@@ -25,7 +25,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     final account = Services.of(context).account;
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(account.refresh()));
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(account.refresh()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(account.refresh());
+      unawaited(account.syncTopups());
+    });
   }
 
   @override
