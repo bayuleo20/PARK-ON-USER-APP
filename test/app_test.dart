@@ -1,0 +1,161 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:park_on_user/app/widgets.dart';
+import 'package:park_on_user/data/models.dart';
+import 'package:park_on_user/features/tickets/ticket_screen.dart';
+
+import 'helpers.dart';
+
+void main() {
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('masuk dengan OTP lalu melihat saldo', (tester) async {
+    final env = TestEnv();
+    await env.pumpApp(tester);
+    await tester.enterText(find.byType(TextField), '0813 0000 1111');
+    await tap(tester, 'Kirim kode');
+    expect(find.textContaining('Kodenya 123456'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pumpAndSettle();
+    expect(find.text('Kendaraan saya'), findsOneWidget);
+    expect(find.text('N 1234 AB'), findsOneWidget);
+    expect(find.text('Rp50.000'), findsOneWidget);
+  });
+
+  testWidgets('kode salah menampilkan pesan server', (tester) async {
+    final env = TestEnv()
+      ..on('POST /v1/user/otp/verify', (_) => apiError(401, 'otp_invalid', 'kode salah atau sudah kedaluwarsa'));
+    await env.pumpApp(tester);
+    await tester.enterText(find.byType(TextField), '081300001111');
+    await tap(tester, 'Kirim kode');
+    await tester.enterText(find.byType(TextField), '000000');
+    await tester.pumpAndSettle();
+    expect(find.text('Kode salah atau sudah kedaluwarsa.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('QR kendaraan tampil tanpa sinyal setelah pernah dibuka', (tester) async {
+    final env = TestEnv();
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Tampilkan QR');
+    expect(find.byType(QrPanel), findsOneWidget);
+    await back(tester);
+    env.offline = true;
+    await tap(tester, 'Tampilkan QR');
+    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.text('Sinyal sedang lemah'), findsOneWidget);
+  });
+
+  testWidgets('isi saldo dengan nominal ketikan', (tester) async {
+    final env = TestEnv()
+      ..on('POST /v1/user/topups', (_) => jsonResp(200, {'amount': 75000, 'balance': 125000}));
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Isi saldo');
+    await tester.enterText(find.byType(TextField), '5000');
+    await tester.pumpAndSettle();
+    expect(find.text('Antara Rp10.000 dan Rp2.000.000'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '75000');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Bayar Rp75.000');
+    expect(find.text('Saldo sekarang Rp125.000'), findsOneWidget);
+    expect(env.callsTo('POST /v1/user/topups').single.body, contains('"amount":75000'));
+  });
+
+  testWidgets('blokir kartu meminta konfirmasi', (tester) async {
+    final env = TestEnv();
+    env.on('POST /v1/user/vehicles/v1/cards/c1/block', (_) {
+      env.me = {
+        'phone': '+62813****1111',
+        'vehicles': [vehicleJson(cardStatus: 'blocked')],
+      };
+      return jsonResp(200, <String, dynamic>{});
+    });
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Kelola kartu dan QR');
+    await tap(tester, 'Blokir');
+    await tap(tester, 'Batal');
+    expect(env.callsTo('POST /v1/user/vehicles/v1/cards/c1/block'), isEmpty);
+    await tap(tester, 'Blokir');
+    await tap(tester, 'Blokir');
+    expect(env.callsTo('POST /v1/user/vehicles/v1/cards/c1/block'), hasLength(1));
+    expect(find.text('Diblokir'), findsOneWidget);
+  });
+
+  testWidgets('beli karcis langkah demi langkah, lalu tetap ada setelah keluar', (tester) async {
+    final env = TestEnv()
+      ..on('GET /v1/public/locations', (_) => jsonResp(200, {
+            'items': [
+              {'id': 'l1', 'name': 'Pasar Kepanjen', 'area_name': 'Kabupaten Malang', 'tenant_name': 'Kab. Malang'},
+            ],
+          }))
+      ..on('GET /v1/public/tickets/quote', (_) => jsonResp(200, {'outcome': 'accepted', 'price': 2000, 'use_date': 'x'}))
+      ..on('POST /v1/public/tickets', (_) => jsonResp(200, ticketJson()));
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Karcis');
+    await tap(tester, 'Beli karcis');
+    await tap(tester, 'Pasar Kepanjen');
+    await tap(tester, 'Motor');
+    await tap(tester, 'Hari ini');
+    expect(find.text('Harga karcis: Rp2.000'), findsOneWidget);
+    await tap(tester, 'Lanjut');
+    await tester.enterText(find.byType(TextField), 'n 77 cd');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Lanjut');
+    await tap(tester, 'Plat benar, bayar Rp2.000');
+    // Server status belum menjawab dengan benar (404), QR tetap tampil.
+    expect(find.byType(QrPanel), findsOneWidget);
+    await back(tester);
+    await tap(tester, 'Akun');
+    await tap(tester, 'Keluar dari akun');
+    await tap(tester, 'Keluar');
+    expect(find.text('Karcis di HP ini'), findsOneWidget);
+    expect(find.text('N 77 CD'), findsOneWidget);
+    expect(env.store.values.keys, ['tickets']);
+  });
+
+  testWidgets('huruf besar 2x di layar kecil tidak meluber', (tester) async {
+    final env = TestEnv();
+    await env.login();
+    await env.pumpApp(tester);
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Isi saldo');
+    await back(tester);
+    await tap(tester, 'Kelola kartu dan QR');
+    expect(tester.takeException(), isNull);
+  });
+
+  test('status karcis', () {
+    TicketStatus s(String state, {String? parked}) => TicketStatus(
+          state: state,
+          validFrom: DateTime(2026, 12, 22),
+          validUntil: DateTime(2026, 12, 23),
+          useDate: DateTime(2026, 12, 22),
+          parkedLocationName: parked,
+        );
+    final day = DateTime(2026, 12, 22, 9);
+    expect(describeTicket(s('unused'), day).title, 'Karcis berlaku hari ini');
+    expect(describeTicket(s('used'), day).title, 'Karcis berlaku hari ini');
+    expect(describeTicket(s('used', parked: 'Pasar'), day).title, 'Sedang parkir di Pasar');
+    expect(describeTicket(s('unused'), DateTime(2026, 12, 21)).title, 'Belum bisa dipakai');
+    expect(describeTicket(s('used'), DateTime(2026, 12, 23)).title, 'Karcis sudah berakhir');
+    expect(describeTicket(s('forfeited'), day).tone, Tone.error);
+    expect(describeTicket(s('void'), day).tone, Tone.error);
+  });
+}

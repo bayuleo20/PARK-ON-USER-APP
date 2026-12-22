@@ -1,0 +1,30 @@
+import 'package:flutter/widgets.dart';
+
+import '../core/auth_service.dart';
+import '../core/config.dart';
+import '../data/account_controller.dart';
+import '../data/ticket_controller.dart';
+
+/// Dependensi app, disusun di `main.dart` (atau di test) dan dibaca layar lewat [Services.of].
+class Services extends InheritedWidget {
+  const Services({
+    super.key,
+    required this.config,
+    required this.auth,
+    required this.account,
+    required this.tickets,
+    this.clock = DateTime.now,
+    required super.child,
+  });
+
+  final AppConfig config;
+  final AuthService auth;
+  final AccountController account;
+  final TicketController tickets;
+  final DateTime Function() clock;
+
+  static Services of(BuildContext context) => context.getInheritedWidgetOfExactType<Services>()!;
+
+  @override
+  bool updateShouldNotify(Services oldWidget) => false;
+}
