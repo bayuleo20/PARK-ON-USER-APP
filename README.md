@@ -5,8 +5,9 @@ App untuk petugas parkir ada di repo lain.
 
 ## Yang sudah ada
 
-- Beranda tanpa masuk: "Belum terdaftar" untuk beli karcis, "Sudah terdaftar" untuk masuk.
-- Masuk dengan nomor HP dan kode OTP, hanya untuk kendaraan (saldo, isi saldo, QR, kartu).
+- Beranda tanpa masuk, sama dengan web pengguna: "Saya pengunjung" dan "Saya punya kartu Park-On".
+- Cek saldo dan isi saldo tanpa masuk, dengan plat dan 4 karakter terakhir nomor kartu.
+- Masuk dengan nomor HP dan kode OTP, untuk QR kendaraan, semua kendaraan sekaligus, dan blokir kartu.
 - Kendaraan: saldo per plat, tampilkan/ganti/matikan QR kendaraan, isi saldo, blokir kartu hilang.
 - Karcis: beli untuk lokasi dan tanggal tertentu, simpan di HP, tampilkan QR tanpa sinyal.
 - Akun dan bantuan.

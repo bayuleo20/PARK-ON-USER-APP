@@ -9,7 +9,7 @@ import '../../core/api_exception.dart';
 import '../../core/auth_service.dart';
 import '../../core/format.dart';
 
-/// Masuk dengan nomor HP pemilik dan kode OTP, dibuka dari pilihan "Sudah terdaftar" di beranda.
+/// Masuk dengan nomor HP pemilik dan kode OTP, dibuka dari menu kartu.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLoggedIn});
 
@@ -103,14 +103,14 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!didPop) _changeNumber();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Kendaraan terdaftar')),
+        appBar: AppBar(title: const Text('QR kendaraan dan akun')),
         body: PageBody(children: sent == null ? _phoneStep(context) : _codeStep(context, sent)),
       ),
     );
   }
 
   List<Widget> _phoneStep(BuildContext context) => [
-        Text('Masuk untuk cek saldo dan QR', style: Theme.of(context).textTheme.headlineSmall),
+        Text('Masuk ke akun', style: Theme.of(context).textTheme.headlineSmall),
         const Text(
           'Pakai nomor HP pemilik yang dicatat petugas saat kendaraan didaftarkan. '
           'Kami kirim kode 6 angka ke nomor itu, supaya hanya pemilik yang bisa membuka saldo dan QR.',
@@ -128,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const StatusBanner(
           tone: Tone.info,
           title: 'Nomor HP belum dicatat petugas?',
-          text: 'Kendaraan belum akan muncul setelah masuk. Anda tetap bisa beli karcis harian tanpa masuk.',
+          text: 'Kendaraan belum akan muncul setelah masuk. Anda tetap bisa cek dan isi saldo dengan nomor kartu.',
         ),
       ];
 

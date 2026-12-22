@@ -11,6 +11,7 @@ import 'package:park_on_user/core/auth_service.dart';
 import 'package:park_on_user/core/config.dart';
 import 'package:park_on_user/core/secure_store.dart';
 import 'package:park_on_user/data/account_controller.dart';
+import 'package:park_on_user/data/card_controller.dart';
 import 'package:park_on_user/data/ticket_controller.dart';
 
 typedef Handler = Future<http.Response> Function(http.Request);
@@ -55,6 +56,7 @@ class TestEnv {
   );
   late final auth = AuthService(transport: transport, store: store, clock: () => now);
   late final account = AccountController(auth: auth, store: store, clock: () => now);
+  late final cards = CardController(transport: transport, store: store);
   late final tickets = TicketController(transport: transport, store: store, clock: () => now);
 
   void on(String route, http.Response Function(http.Request) h) => _handlers[route] = (r) async => h(r);
@@ -83,6 +85,7 @@ class TestEnv {
       auth: auth,
       account: account,
       tickets: tickets,
+      cards: cards,
       clock: () => now,
       child: const ParkOnUserApp(),
     ));
@@ -144,6 +147,7 @@ class FakeGateway {
   FakeGateway(TestEnv env) {
     env
       ..on('POST /v1/user/topups', (_) => jsonResp(200, topupJson(status, balance: status == 'paid' ? 100000 : 50000)))
+      ..on('POST /v1/public/topups', (_) => jsonResp(200, topupJson(status, balance: status == 'paid' ? 100000 : 50000)))
       ..on('POST /v1/public/tickets', (_) => jsonResp(200, status == 'paid' ? ticketJson() : ticketPendingJson()))
       ..on('GET /v1/public/payments/p1', (_) => jsonResp(200, {'payment_id': 'p1', 'status': status}))
       ..on('GET /v1/public/payments/p2', (_) => jsonResp(200, {'payment_id': 'p2', 'status': status}));

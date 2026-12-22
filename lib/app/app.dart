@@ -29,10 +29,11 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
 
   Future<void> _start() async {
     _sub = _services.auth.sessionEnded.listen(_onSessionEnded);
-    await Future.wait([_services.auth.load(), _services.tickets.load()]);
+    await Future.wait([_services.auth.load(), _services.tickets.load(), _services.cards.load()]);
     if (_services.auth.isLoggedIn) await _services.account.loadCache();
     if (mounted) setState(() => _ready = true);
     unawaited(_services.tickets.syncOrders());
+    unawaited(_services.cards.syncOrders());
   }
 
   Future<void> _onSessionEnded(String? message) async {

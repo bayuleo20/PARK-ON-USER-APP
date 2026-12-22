@@ -7,6 +7,7 @@ import 'core/auth_service.dart';
 import 'core/config.dart';
 import 'core/secure_store.dart';
 import 'data/account_controller.dart';
+import 'data/card_controller.dart';
 import 'data/ticket_controller.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
     config: config,
     auth: auth,
     account: AccountController(auth: auth, store: store),
+    cards: CardController(transport: transport, store: store),
     tickets: TicketController(transport: transport, store: store),
     child: const ParkOnUserApp(),
   ));

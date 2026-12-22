@@ -19,11 +19,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openLogin(WidgetTester tester) async {
+    await tap(tester, 'Saya punya kartu Park-On');
+    await tap(tester, 'QR kendaraan dan akun');
+  }
+
+  Future<void> fillCard(WidgetTester tester) async {
+    await tester.enterText(find.byType(TextField).first, 'n 1234 ab');
+    await tester.enterText(find.byType(TextField).last, '9f3a');
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('masuk dengan OTP lalu melihat saldo', (tester) async {
     final env = TestEnv();
     await env.pumpApp(tester);
     expect(find.byType(TextField), findsNothing);
-    await tap(tester, 'Sudah terdaftar');
+    await openLogin(tester);
     await tester.enterText(find.byType(TextField), '0813 0000 1111');
     await tap(tester, 'Kirim kode');
     expect(find.textContaining('Kodenya 123456'), findsOneWidget);
@@ -44,7 +55,7 @@ void main() {
       ..on('GET /v1/public/tickets/quote', (_) => jsonResp(200, {'outcome': 'accepted', 'price': 2000, 'use_date': 'x'}))
       ..on('POST /v1/public/tickets', (_) => jsonResp(200, ticketJson()));
     await env.pumpApp(tester);
-    await tap(tester, 'Belum terdaftar');
+    await tap(tester, 'Saya pengunjung');
     await tap(tester, 'Pasar Kepanjen');
     await tap(tester, 'Motor');
     await tap(tester, 'Hari ini');
@@ -63,11 +74,12 @@ void main() {
   testWidgets('kembali dari layar masuk, lalu buka bantuan', (tester) async {
     final env = TestEnv();
     await env.pumpApp(tester);
-    await tap(tester, 'Sudah terdaftar');
+    await openLogin(tester);
     await tester.enterText(find.byType(TextField), '081300001111');
     await tap(tester, 'Kirim kode');
     await back(tester);
     expect(find.text('Kirim kode'), findsOneWidget);
+    await back(tester);
     await back(tester);
     expect(find.text('Mau parkir?'), findsOneWidget);
     await tap(tester, 'Bantuan');
@@ -82,7 +94,7 @@ void main() {
       ..on('POST /v1/user/refresh', (_) => apiError(401, 'unauthorized', 'token ditolak'));
     await env.pumpApp(tester);
     expect(find.text('Sesi berakhir. Silakan masuk lagi.'), findsOneWidget);
-    expect(find.text('Belum terdaftar'), findsOneWidget);
+    expect(find.text('Saya pengunjung'), findsOneWidget);
     await tap(tester, 'Masuk lagi');
     expect(find.text('Nomor HP'), findsOneWidget);
   });
@@ -95,15 +107,84 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
-    await tap(tester, 'Sudah terdaftar');
+    await tap(tester, 'Saya punya kartu Park-On');
+    await tap(tester, 'Cek saldo');
+    await tap(tester, 'Di mana nomor kartu saya?');
     expect(tester.takeException(), isNull);
+    await back(tester);
+    await tap(tester, 'QR kendaraan dan akun');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tanpa masuk: cek saldo dengan plat dan nomor kartu, lalu isi saldo', (tester) async {
+    var balance = 50000;
+    final env = TestEnv()
+      ..on('POST /v1/public/balance',
+          (_) => jsonResp(200, {'plate_no': 'N1234AB', 'vehicle_type': 'motor', 'balance': balance}))
+      ..on('POST /v1/public/topups', (_) {
+        balance = 100000;
+        return jsonResp(200, topupJson('paid', balance: balance));
+      });
+    await env.pumpApp(tester);
+    await tap(tester, 'Saya punya kartu Park-On');
+    await tap(tester, 'Cek saldo');
+    // Judul layar juga bertuliskan "Cek saldo".
+    Future<void> submit() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Cek saldo'));
+      await tester.pumpAndSettle();
+    }
+
+    await submit();
+    expect(find.text('Isi plat nomor.'), findsOneWidget);
+    await fillCard(tester);
+    await submit();
+    expect(env.callsTo('POST /v1/public/balance').single.body, '{"plate":"N 1234 AB","card_suffix":"9F3A"}');
+    expect(find.text('Rp50.000'), findsOneWidget);
+    await tap(tester, 'Isi saldo');
+    await tap(tester, 'Bayar Rp50.000');
+    expect(env.callsTo('POST /v1/public/topups').single.body, contains('"card_suffix":"9F3A"'));
+    expect(find.text('Saldo sekarang Rp100.000'), findsOneWidget);
+    await tap(tester, 'Selesai');
+    expect(find.text('Rp100.000'), findsOneWidget);
+    expect(env.calls.where((c) => c.url.path.startsWith('/v1/user')), isEmpty);
+  });
+
+  testWidgets('nomor kartu tidak cocok menampilkan pesan server', (tester) async {
+    final env = TestEnv()
+      ..on('POST /v1/public/balance', (_) => apiError(404, 'vehicle_not_found', 'plat atau nomor kartu tidak cocok'));
+    await env.pumpApp(tester);
+    await tap(tester, 'Saya punya kartu Park-On');
+    await tap(tester, 'Isi saldo');
+    await fillCard(tester);
+    await tap(tester, 'Lanjut');
+    expect(find.text('Plat atau nomor kartu tidak cocok.'), findsOneWidget);
+    expect(find.text('Pilih nominal'), findsNothing);
+  });
+
+  testWidgets('tanpa masuk: isi saldo QRIS bisa dilanjutkan setelah app ditutup', (tester) async {
+    final env = TestEnv();
+    final gateway = FakeGateway(env);
+    await env.cards.topup((plate: 'N 1234 AB', suffix: '9F3A'), 50000);
+    final sent = env.callsTo('POST /v1/public/topups').single.body;
+    await env.pumpApp(tester);
+    await tap(tester, 'Lanjutkan');
+    expect(find.byType(QrPanel), findsOneWidget);
+    gateway.status = 'paid';
+    await tester.pump(QrisView.pollInterval);
+    await tester.pumpAndSettle();
+    expect(find.text('Saldo sekarang Rp100.000'), findsOneWidget);
+    // Permintaan yang sama persis, jadi tidak ada pembayaran kedua.
+    expect(env.callsTo('POST /v1/public/topups').map((c) => c.body).toSet(), {sent});
+    await tap(tester, 'Selesai');
+    expect(find.text('Isi saldo belum selesai dibayar'), findsNothing);
+    expect(env.store.values, isEmpty);
   });
 
   testWidgets('kode salah menampilkan pesan server', (tester) async {
     final env = TestEnv()
       ..on('POST /v1/user/otp/verify', (_) => apiError(401, 'otp_invalid', 'kode salah atau sudah kedaluwarsa'));
     await env.pumpApp(tester);
-    await tap(tester, 'Sudah terdaftar');
+    await openLogin(tester);
     await tester.enterText(find.byType(TextField), '081300001111');
     await tap(tester, 'Kirim kode');
     await tester.enterText(find.byType(TextField), '000000');

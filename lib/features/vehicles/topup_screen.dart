@@ -2,18 +2,33 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/qris_view.dart';
-import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
+import '../../data/account_controller.dart';
+import '../../data/card_controller.dart';
 import '../../data/models.dart';
 import '../../data/payment_orders.dart';
 
 /// Isi saldo satu plat: pilih nominal, bayar, lalu hasilnya tampil di layar yang sama.
 class TopupScreen extends StatefulWidget {
-  const TopupScreen({super.key, required this.vehicle, this.order});
+  /// Kendaraan milik akun yang masuk.
+  TopupScreen.vehicle(AccountController account, OwnedVehicle vehicle, {super.key, this.order})
+      : plate = vehicle.plate,
+        pay = ((amount) => account.topup(vehicle.id, amount)),
+        finish = account.finishTopup,
+        discard = account.discardTopup;
 
-  final OwnedVehicle vehicle;
+  /// Tanpa masuk, dengan bukti plat dan nomor kartu.
+  TopupScreen.card(CardController cards, {super.key, required CardProof card, required this.plate, this.order})
+      : pay = ((amount) => cards.topup(card, amount)),
+        finish = cards.finish,
+        discard = cards.discard;
+
+  final String plate;
+  final Future<TopupOutcome> Function(int amount) pay;
+  final Future<TopupResult> Function(PaymentOrder order) finish;
+  final Future<void> Function(PaymentOrder order) discard;
 
   /// Lanjutkan pembayaran yang belum selesai.
   final PaymentOrder? order;
@@ -51,7 +66,7 @@ class _TopupScreenState extends State<TopupScreen> {
       _error = null;
     });
     try {
-      final r = await Services.of(context).account.topup(widget.vehicle.id, _amount!);
+      final r = await widget.pay(_amount!);
       if (!mounted) return;
       setState(() {
         _done = r.result;
@@ -65,12 +80,12 @@ class _TopupScreenState extends State<TopupScreen> {
   }
 
   Future<void> _finish(PaymentOrder o) async {
-    final r = await Services.of(context).account.finishTopup(o);
+    final r = await widget.finish(o);
     if (mounted) setState(() => _done = r);
   }
 
   Future<void> _close(PaymentOrder o) async {
-    await Services.of(context).account.discardTopup(o);
+    await widget.discard(o);
     if (mounted) setState(() => _order = null);
   }
 
@@ -85,7 +100,7 @@ class _TopupScreenState extends State<TopupScreen> {
             ? _success(context, done)
             : order != null
                 ? [
-                    Center(child: PlateView(widget.vehicle.plate)),
+                    Center(child: PlateView(widget.plate)),
                     QrisView(payment: order.payment, onPaid: () => _finish(order), onClosed: () => _close(order)),
                   ]
                 : _form(context),
@@ -100,13 +115,13 @@ class _TopupScreenState extends State<TopupScreen> {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        Center(child: PlateView(widget.vehicle.plate)),
+        Center(child: PlateView(widget.plate)),
         Text('Saldo sekarang ${rupiah(r.balance)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20)),
         FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Selesai')),
       ];
 
   List<Widget> _form(BuildContext context) => [
-        Center(child: PlateView(widget.vehicle.plate)),
+        Center(child: PlateView(widget.plate)),
         Text('Pilih nominal', style: Theme.of(context).textTheme.titleMedium),
         for (var i = 0; i < topupPresets.length; i += 2)
           Row(

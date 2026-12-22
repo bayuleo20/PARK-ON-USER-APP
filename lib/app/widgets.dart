@@ -142,6 +142,60 @@ class BusyButton extends StatelessWidget {
   }
 }
 
+/// Pilihan besar: ikon, judul, dan penjelasan singkat.
+class ChoiceCard extends StatelessWidget {
+  const ChoiceCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.onTap,
+    this.primary = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = primary ? Colors.white : scheme.onSurface;
+    final accent = primary ? Colors.white : scheme.primary;
+    return Semantics(
+      button: true,
+      child: Card(
+        color: primary ? ParkOnColors.brand : null,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              spacing: 16,
+              children: [
+                Icon(icon, size: 40, color: accent),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg)),
+                      Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: fg)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: accent),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 const _plateStyle = TextStyle(
   fontFamily: 'PlusJakartaSans',
   fontWeight: FontWeight.w700,
@@ -169,10 +223,18 @@ class PlateView extends StatelessWidget {
 }
 
 class PlateField extends StatelessWidget {
-  const PlateField({super.key, required this.controller, required this.onSubmitted});
+  const PlateField({
+    super.key,
+    required this.controller,
+    required this.onSubmitted,
+    this.onChanged,
+    this.enabled = true,
+  });
 
   final TextEditingController controller;
   final VoidCallback onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +244,7 @@ class PlateField extends StatelessWidget {
     );
     return TextField(
       controller: controller,
+      enabled: enabled,
       autofocus: true,
       autocorrect: false,
       enableSuggestions: false,
@@ -199,8 +262,10 @@ class PlateField extends StatelessWidget {
         hintStyle: _plateStyle.copyWith(color: Colors.black26),
         fillColor: Colors.white,
         enabledBorder: border,
+        disabledBorder: border,
         focusedBorder: border,
       ),
+      onChanged: onChanged,
       onSubmitted: (_) => onSubmitted(),
     );
   }

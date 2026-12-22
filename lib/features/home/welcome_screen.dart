@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
+import '../card/card_menu_screen.dart';
 import '../help/help_view.dart';
 import '../login/login_screen.dart';
 import '../tickets/buy_ticket_screen.dart';
 import '../tickets/tickets_screen.dart';
 
-/// Beranda sebelum masuk. Karcis bisa dibeli tanpa akun; nomor HP baru diminta di "Sudah terdaftar".
+/// Beranda sebelum masuk, sama dengan web pengguna. Nomor HP baru diminta untuk QR kendaraan dan akun.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, this.notice, required this.onLoggedIn});
 
@@ -20,7 +21,7 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tickets = Services.of(context).tickets;
+    final Services(:tickets, :cards) = Services.of(context);
     final text = Theme.of(context).textTheme;
     void open(Widget page) => unawaited(Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page)));
     void login() => open(LoginScreen(onLoggedIn: onLoggedIn));
@@ -28,7 +29,7 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const ParkOnLogo(onDark: true)),
       body: ListenableBuilder(
-        listenable: tickets,
+        listenable: Listenable.merge([tickets, cards]),
         builder: (context, _) => PageBody(
           children: [
             if (notice != null)
@@ -37,6 +38,7 @@ class WelcomeScreen extends StatelessWidget {
                 title: notice!,
                 action: TextButton(onPressed: login, child: const Text('Masuk lagi')),
               ),
+            if (cards.orders.isNotEmpty) PendingCardTopups(cards),
             if (tickets.upcoming.isNotEmpty || tickets.orders.isNotEmpty) ...[
               Text('Karcis di HP ini', style: text.titleMedium),
               if (tickets.orders.isNotEmpty) PendingTickets(tickets.orders),
@@ -44,69 +46,22 @@ class WelcomeScreen extends StatelessWidget {
               const Divider(height: 16),
             ],
             Text('Mau parkir?', style: text.headlineSmall),
-            const Text('Apakah kendaraan Anda sudah terdaftar di Park-On?'),
-            _Choice(
+            const Text('Pilih yang sesuai dengan Anda.'),
+            ChoiceCard(
               icon: Icons.confirmation_number_outlined,
-              title: 'Belum terdaftar',
-              text: 'Beli karcis harian. Bayar sekali, berlaku seharian.',
+              title: 'Saya pengunjung',
+              text: 'Beli karcis harian untuk lokasi parkir Park-On. Bayar sekali, berlaku seharian.',
               primary: true,
               onTap: () => open(const BuyTicketScreen()),
             ),
-            _Choice(
-              icon: Icons.two_wheeler,
-              title: 'Sudah terdaftar',
-              text: 'Cek saldo, isi saldo, atau tampilkan QR. Masuk dengan nomor HP.',
-              onTap: login,
+            ChoiceCard(
+              icon: Icons.credit_card,
+              title: 'Saya punya kartu Park-On',
+              text: 'Cek saldo, isi saldo, atau tampilkan QR kendaraan.',
+              onTap: () => open(CardMenuScreen(onLoggedIn: onLoggedIn)),
             ),
             TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Pilihan besar di beranda, sama dengan beranda web pengguna.
-class _Choice extends StatelessWidget {
-  const _Choice({required this.icon, required this.title, required this.text, required this.onTap, this.primary = false});
-
-  final IconData icon;
-  final String title;
-  final String text;
-  final VoidCallback onTap;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fg = primary ? Colors.white : scheme.onSurface;
-    final accent = primary ? Colors.white : scheme.primary;
-    return Semantics(
-      button: true,
-      child: Card(
-        color: primary ? ParkOnColors.brand : null,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              spacing: 16,
-              children: [
-                Icon(icon, size: 40, color: accent),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg)),
-                      Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: fg)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: accent),
-              ],
-            ),
-          ),
         ),
       ),
     );

@@ -129,7 +129,7 @@ class _VehicleCardState extends State<_VehicleCard> {
                   child: PendingPaymentBanner(
                     title: 'Isi saldo belum selesai dibayar',
                     order: o,
-                    onOpen: () => _open(TopupScreen(vehicle: v, order: o)),
+                    onOpen: () => _open(TopupScreen.vehicle(Services.of(context).account, v, order: o)),
                   ),
                 ),
             const SizedBox(height: 16),
@@ -144,7 +144,7 @@ class _VehicleCardState extends State<_VehicleCard> {
               label: 'Isi saldo',
               icon: Icons.add,
               primary: false,
-              onPressed: () => _open(TopupScreen(vehicle: v)),
+              onPressed: () => _open(TopupScreen.vehicle(Services.of(context).account, v)),
             ),
             TextButton(onPressed: () => _open(ManageScreen(vehicleId: v.id)), child: const Text('Kelola kartu dan QR')),
           ],

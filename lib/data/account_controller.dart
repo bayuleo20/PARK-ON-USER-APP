@@ -128,17 +128,13 @@ class AccountController extends ChangeNotifier {
 
   /// Isi saldo. Hasilnya saldo baru, atau pesanan yang harus dibayar dengan QRIS (selesaikan dengan
   /// [finishTopup]). Melempar [TopupFailed] jika pembayarannya tidak bisa dilanjutkan.
-  Future<({TopupResult? result, PaymentOrder? order})> topup(String vehicleId, int amount) async {
+  Future<TopupOutcome> topup(String vehicleId, int amount) async {
     final session = _session;
     final done = await _pending.run('$vehicleId|$amount', (key) async {
       final body = {'client_txn_id': key, 'vehicle_id': vehicleId, 'amount': amount};
-      final r = await _sendTopup(body);
-      final payment = r.payment;
-      if (r.status == PaymentStatus.paid) return (result: r, order: null);
-      if (r.status != PaymentStatus.pending || payment == null) throw const TopupFailed();
-      final order = PaymentOrder(body: body, payment: payment, plateNo: r.plateNo ?? '');
-      if (session == _session) await _orders.add(order);
-      return (result: null, order: order);
+      final done = topupOutcome(body, await _sendTopup(body));
+      if (done.order != null && session == _session) await _orders.add(done.order!);
+      return done;
     });
     done.order == null ? await refresh() : notifyListeners();
     return done;
@@ -195,6 +191,17 @@ class AccountController extends ChangeNotifier {
     qr == null ? _qr.remove(vehicleId) : _qr[vehicleId] = qr;
     await _store.write(_kQr, jsonEncode(_qr));
   }
+}
+
+/// Saldo baru, atau pesanan yang harus dibayar dengan QRIS.
+typedef TopupOutcome = ({TopupResult? result, PaymentOrder? order});
+
+/// Arti balasan isi saldo untuk permintaan [body]. Melempar [TopupFailed] jika tidak bisa dilanjutkan.
+TopupOutcome topupOutcome(Map<String, dynamic> body, TopupResult r) {
+  final payment = r.payment;
+  if (r.status == PaymentStatus.paid) return (result: r, order: null);
+  if (r.status != PaymentStatus.pending || payment == null) throw const TopupFailed();
+  return (result: null, order: PaymentOrder(body: body, payment: payment, plateNo: r.plateNo ?? ''));
 }
 
 /// Pembayaran gagal atau kedaluwarsa sebelum lunas. Percobaan berikutnya adalah pembayaran baru.

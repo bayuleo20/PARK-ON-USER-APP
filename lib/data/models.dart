@@ -230,6 +230,21 @@ class TopupResult {
   final QrisPayment? payment;
 }
 
+/// Saldo dari `POST /v1/public/balance`.
+class CardBalance {
+  const CardBalance({required this.plate, required this.balance, this.type});
+
+  factory CardBalance.fromJson(Map<String, dynamic> j) => CardBalance(
+        plate: formatPlate(j['plate_no'] as String),
+        balance: j['balance'] as int,
+        type: VehicleType.tryParse(j['vehicle_type']),
+      );
+
+  final String plate;
+  final int balance;
+  final VehicleType? type;
+}
+
 const topupMin = 10000;
 const topupMax = 2000000;
 const topupPresets = [20000, 50000, 100000, 200000];
