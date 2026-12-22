@@ -8,11 +8,12 @@ import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import 'add_screens.dart';
 import 'manage_screen.dart';
 import 'topup_screen.dart';
 import 'vehicle_qr_screen.dart';
 
-/// Kendaraan milik nomor HP yang masuk. Yang sering dipakai (saldo, QR, isi saldo) tampil besar.
+/// Kendaraan di akun yang masuk. Yang sering dipakai (saldo, QR, isi saldo) tampil besar.
 class VehiclesTab extends StatelessWidget {
   const VehiclesTab({super.key, required this.onBuyTicket});
 
@@ -44,17 +45,21 @@ class VehiclesTab extends StatelessWidget {
               ),
             if (me == null && error == null)
               const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
-            if (me != null && me.vehicles.isEmpty) ...[
-              StatusBanner(
-                tone: Tone.info,
-                title: 'Belum ada kendaraan dengan nomor ${formatPhone(me.phone)}',
-                text: 'Daftarkan kendaraan di petugas parkir Park-On atau merchant terdaftar, dan minta nomor HP ini '
-                    'dicatat sebagai pemilik. Setelah itu saldo dan QR kendaraan muncul di sini.',
-              ),
-              const Text('Mau parkir sekarang tanpa mendaftar? Beli karcis harian.'),
+            for (final w in me?.wallets ?? const <Wallet>[]) _WalletCard(w),
+            if (me != null && me.wallets.isEmpty) ...[
+              const Text('Belum ada kendaraan. Pilih cara menambahkannya.'),
+              const AddChoices(),
+              const Text('Hanya parkir sekali? Beli karcis harian.'),
               OutlinedButton(onPressed: onBuyTicket, child: const Text('Beli karcis')),
             ],
-            for (final v in me?.vehicles ?? const <OwnedVehicle>[]) _VehicleCard(v),
+            if (me != null && me.wallets.isNotEmpty)
+              BusyButton(
+                label: 'Tambah kendaraan atau kartu',
+                icon: Icons.add,
+                primary: false,
+                onPressed: () =>
+                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AddScreen())),
+              ),
           ],
         );
       },
@@ -65,22 +70,22 @@ class VehiclesTab extends StatelessWidget {
       daysBetween(at, now) == 0 ? 'pukul ${clockTime(at)}' : '${shortDate(at)} pukul ${clockTime(at)}';
 }
 
-class _VehicleCard extends StatefulWidget {
-  const _VehicleCard(this.vehicle);
+class _WalletCard extends StatefulWidget {
+  const _WalletCard(this.wallet);
 
-  final OwnedVehicle vehicle;
+  final Wallet wallet;
 
   @override
-  State<_VehicleCard> createState() => _VehicleCardState();
+  State<_WalletCard> createState() => _WalletCardState();
 }
 
-class _VehicleCardState extends State<_VehicleCard> {
+class _WalletCardState extends State<_WalletCard> {
   bool _creating = false;
 
   void _open(Widget page) => unawaited(Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page)));
 
   Future<void> _qr() async {
-    final v = widget.vehicle;
+    final v = widget.wallet;
     if (!v.qrActive) {
       setState(() => _creating = true);
       try {
@@ -93,12 +98,12 @@ class _VehicleCardState extends State<_VehicleCard> {
       }
       if (!mounted) return;
     }
-    _open(VehicleQrScreen(vehicle: v));
+    _open(VehicleQrScreen(wallet: v));
   }
 
   @override
   Widget build(BuildContext context) {
-    final v = widget.vehicle;
+    final v = widget.wallet;
     final text = Theme.of(context).textTheme;
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Card(
@@ -115,15 +120,20 @@ class _VehicleCardState extends State<_VehicleCard> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Saldo parkir', style: muted),
+            Text(v.members.length > 1 ? 'Saldo bersama (${v.members.length} orang)' : 'Saldo parkir', style: muted),
             Text(rupiah(v.balance), style: text.headlineMedium?.copyWith(fontSize: 36)),
-            if (v.balance == 0)
+            if (!v.active)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: StatusBanner(tone: Tone.warning, title: 'Saldo habis. Isi saldo sebelum parkir.'),
+                child: StatusBanner(tone: Tone.error, title: 'Kendaraan ini dinonaktifkan. Hubungi CS Park-On.'),
+              )
+            else if (v.balance == 0)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: StatusBanner(tone: Tone.warning, title: 'Saldo kosong. Isi saldo sebelum parkir.'),
               ),
             for (final o in Services.of(context).account.topupOrders)
-              if (o.body['vehicle_id'] == v.id)
+              if (o.body['wallet_id'] == v.id)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: PendingPaymentBanner(
@@ -146,7 +156,7 @@ class _VehicleCardState extends State<_VehicleCard> {
               primary: false,
               onPressed: () => _open(TopupScreen.vehicle(Services.of(context).account, v)),
             ),
-            TextButton(onPressed: () => _open(ManageScreen(vehicleId: v.id)), child: const Text('Kelola kartu dan QR')),
+            TextButton(onPressed: () => _open(ManageScreen(walletId: v.id)), child: const Text('Kelola')),
           ],
         ),
       ),

@@ -8,8 +8,25 @@ import 'models.dart';
 import 'payment_orders.dart';
 import 'pending_keys.dart';
 
-/// Plat dan 4 karakter terakhir nomor kartu: bukti pemilikan untuk cek dan isi saldo tanpa masuk.
-typedef CardProof = ({String plate, String suffix});
+/// Bukti memegang kartu atau QR, untuk cek dan isi saldo tanpa masuk. [body] dikirim apa adanya ke server.
+class CardProof {
+  /// Kartu yang ditempelkan ke HP.
+  CardProof.card(String uid) : body = {'card_uid': uid};
+
+  /// QR kendaraan yang dipindai atau diunggah.
+  CardProof.qr(String qr) : body = {'qr': qr};
+
+  /// Cadangan untuk HP tanpa NFC: plat dan 4 karakter terakhir nomor kartu.
+  CardProof.plate(String plate, String suffix) : body = {'plate': plate, 'card_suffix': suffix};
+
+  CardProof.of(PaymentOrder order)
+      : body = {
+          for (final k in const ['card_uid', 'qr', 'plate', 'card_suffix'])
+            if (order.body[k] case final String v) k: v,
+        };
+
+  final Map<String, String> body;
+}
 
 /// Saldo dan isi saldo pemilik kartu tanpa akun (`/v1/public`), sama dengan web pengguna.
 class CardController extends ChangeNotifier {
@@ -29,12 +46,12 @@ class CardController extends ChangeNotifier {
   }
 
   Future<CardBalance> balance(CardProof card) async => CardBalance.fromJson(
-      (await _transport.send('POST', '/v1/public/balance', body: {'plate': card.plate, 'card_suffix': card.suffix}))!);
+      (await _transport.send('POST', '/v1/public/balance', body: card.body))!);
 
   /// Lihat [AccountController.topup].
   Future<TopupOutcome> topup(CardProof card, int amount) =>
-      _pending.run('${card.plate}|${card.suffix}|$amount', (key) async {
-        final body = {'client_txn_id': key, 'plate': card.plate, 'card_suffix': card.suffix, 'amount': amount};
+      _pending.run('${card.body.values.join('|')}|$amount', (key) async {
+        final body = {'client_txn_id': key, ...card.body, 'amount': amount};
         final done = topupOutcome(body, await _send(body));
         if (done.order != null) {
           await _orders.add(done.order!);

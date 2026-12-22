@@ -9,7 +9,7 @@ import '../../core/api_exception.dart';
 import '../../core/auth_service.dart';
 import '../../core/format.dart';
 
-/// Masuk dengan nomor HP pemilik dan kode OTP, dibuka dari menu kartu.
+/// Masuk atau daftar dengan email dan kode OTP. Akun baru lalu diminta mengisi nomor HP.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLoggedIn});
 
@@ -22,9 +22,13 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   static const _resendAfter = 60;
 
+  final _email = TextEditingController();
   final _phone = TextEditingController();
   final _code = TextEditingController();
   OtpRequest? _sent;
+
+  /// Sudah masuk, tinggal nomor HP.
+  bool _askPhone = false;
   String? _error;
   bool _busy = false;
   int _wait = 0;
@@ -33,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _email.dispose();
     _phone.dispose();
     _code.dispose();
     super.dispose();
@@ -54,13 +59,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _request() async {
-    final phone = _sent?.phone ?? toE164(_phone.text);
-    if (phone == null) {
-      setState(() => _error = 'Nomor HP tidak valid. Contoh: 0812 3456 7890.');
+    final email = _sent?.email ?? cleanEmail(_email.text);
+    if (email == null) {
+      setState(() => _error = 'Alamat email tidak valid. Contoh: nama@gmail.com.');
       return;
     }
     await _run((auth) async {
-      final sent = await auth.requestOtp(phone);
+      final sent = await auth.requestOtp(email);
       if (!mounted) return;
       _code.clear();
       _timer?.cancel();
@@ -81,12 +86,32 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     await _run((auth) async {
-      await auth.verifyOtp(phone: _sent!.phone, code: _code.text);
+      final account = Services.of(context).account;
+      await auth.verifyOtp(email: _sent!.email, code: _code.text);
+      _timer?.cancel();
+      await account.refresh();
+      if (!mounted) return;
+      if (account.account case final me? when me.phone == null) {
+        setState(() => _askPhone = true);
+      } else {
+        widget.onLoggedIn();
+      }
+    });
+  }
+
+  Future<void> _savePhone() async {
+    final phone = toE164(_phone.text);
+    if (phone == null) {
+      setState(() => _error = 'Nomor HP tidak valid. Contoh: 0812 3456 7890.');
+      return;
+    }
+    await _run((_) async {
+      await Services.of(context).account.setPhone(phone);
       widget.onLoggedIn();
     });
   }
 
-  void _changeNumber() {
+  void _changeEmail() {
     _timer?.cancel();
     setState(() {
       _sent = null;
@@ -98,43 +123,58 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final sent = _sent;
     return PopScope(
-      canPop: sent == null,
+      canPop: sent == null && !_askPhone,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _changeNumber();
+        if (!didPop) _askPhone ? widget.onLoggedIn() : _changeEmail();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('QR kendaraan dan akun')),
-        body: PageBody(children: sent == null ? _phoneStep(context) : _codeStep(context, sent)),
+        appBar: AppBar(title: const Text('Masuk atau daftar')),
+        body: PageBody(
+          children: _askPhone
+              ? _phoneStep(context)
+              : sent == null
+                  ? _emailStep(context)
+                  : _codeStep(context, sent),
+        ),
       ),
     );
   }
 
-  List<Widget> _phoneStep(BuildContext context) => [
-        Text('Masuk ke akun', style: Theme.of(context).textTheme.headlineSmall),
-        const Text(
-          'Pakai nomor HP pemilik yang dicatat petugas saat kendaraan didaftarkan. '
-          'Kami kirim kode 6 angka ke nomor itu, supaya hanya pemilik yang bisa membuka saldo dan QR.',
+  List<Widget> _emailStep(BuildContext context) => [
+        Text('Ketik email Anda', style: Theme.of(context).textTheme.headlineSmall),
+        const Text('Kami kirim kode 6 angka ke email itu. Belum punya akun? Akun dibuat otomatis.'),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          autofillHints: const [AutofillHints.email],
+          style: const TextStyle(fontSize: 20),
+          decoration: const InputDecoration(labelText: 'Email', hintText: 'nama@gmail.com'),
+          onSubmitted: (_) => _request(),
         ),
+        if (_error != null) StatusBanner(tone: Tone.error, title: _error!),
+        BusyButton(label: 'Kirim kode', busy: _busy, onPressed: _request),
+      ];
+
+  List<Widget> _phoneStep(BuildContext context) => [
+        Text('Nomor HP Anda', style: Theme.of(context).textTheme.headlineSmall),
+        const Text('Dicatat di akun supaya CS bisa menghubungi Anda. Masuk tetap memakai email.'),
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
           style: const TextStyle(fontSize: 20),
           decoration: const InputDecoration(labelText: 'Nomor HP', hintText: '0812 3456 7890'),
-          onSubmitted: (_) => _request(),
+          onSubmitted: (_) => _savePhone(),
         ),
         if (_error != null) StatusBanner(tone: Tone.error, title: _error!),
-        BusyButton(label: 'Kirim kode', busy: _busy, onPressed: _request),
-        const StatusBanner(
-          tone: Tone.info,
-          title: 'Nomor HP belum dicatat petugas?',
-          text: 'Kendaraan belum akan muncul setelah masuk. Anda tetap bisa cek dan isi saldo dengan nomor kartu.',
-        ),
+        BusyButton(label: 'Simpan', busy: _busy, onPressed: _savePhone),
+        TextButton(onPressed: _busy ? null : widget.onLoggedIn, child: const Text('Nanti saja')),
       ];
 
   List<Widget> _codeStep(BuildContext context, OtpRequest sent) => [
         Text('Ketik kode', style: Theme.of(context).textTheme.headlineMedium),
-        Text('Kode dikirim ke ${formatPhone(sent.phone)}. Berlaku 10 menit.'),
+        Text('Kode dikirim ke ${sent.email}. Berlaku 10 menit. Tidak ada? Cek folder spam.'),
         if (sent.devCode != null)
           StatusBanner(
             tone: Tone.info,
@@ -160,6 +200,6 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: _wait > 0 || _busy ? null : _request,
           child: Text(_wait > 0 ? 'Kirim ulang kode ($_wait detik)' : 'Kirim ulang kode'),
         ),
-        TextButton(onPressed: _busy ? null : _changeNumber, child: const Text('Ganti nomor')),
+        TextButton(onPressed: _busy ? null : _changeEmail, child: const Text('Ganti email')),
       ];
 }

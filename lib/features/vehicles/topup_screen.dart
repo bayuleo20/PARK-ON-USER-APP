@@ -12,14 +12,14 @@ import '../../data/payment_orders.dart';
 
 /// Isi saldo satu plat: pilih nominal, bayar, lalu hasilnya tampil di layar yang sama.
 class TopupScreen extends StatefulWidget {
-  /// Kendaraan milik akun yang masuk.
-  TopupScreen.vehicle(AccountController account, OwnedVehicle vehicle, {super.key, this.order})
-      : plate = vehicle.plate,
-        pay = ((amount) => account.topup(vehicle.id, amount)),
+  /// Saldo di akun yang masuk.
+  TopupScreen.vehicle(AccountController account, Wallet wallet, {super.key, this.order})
+      : plate = wallet.plate,
+        pay = ((amount) => account.topup(wallet.id, amount)),
         finish = account.finishTopup,
         discard = account.discardTopup;
 
-  /// Tanpa masuk, dengan bukti plat dan nomor kartu.
+  /// Tanpa masuk, dengan kartu atau QR.
   TopupScreen.card(CardController cards, {super.key, required CardProof card, required this.plate, this.order})
       : pay = ((amount) => cards.topup(card, amount)),
         finish = cards.finish,

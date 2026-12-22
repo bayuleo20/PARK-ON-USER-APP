@@ -9,7 +9,7 @@ import 'models.dart';
 import 'payment_orders.dart';
 import 'pending_keys.dart';
 
-/// Kendaraan milik pengguna yang masuk: saldo, kartu, QR, dan isi saldo.
+/// Kendaraan milik pengguna yang masuk: saldo, kartu, QR, anggota, dan isi saldo.
 ///
 /// Balasan terakhir dan QR disimpan terenkripsi di HP, supaya saldo dan QR tetap bisa dibuka saat
 /// sinyal di lokasi parkir lemah. Semuanya dihapus saat keluar dari akun.
@@ -82,56 +82,88 @@ class AccountController extends ChangeNotifier {
   }
 
   /// QR yang tersimpan di HP, untuk ditampilkan tanpa menunggu server.
-  String? cachedQr(String vehicleId) => _qr[vehicleId];
+  String? cachedQr(String walletId) => _qr[walletId];
 
   /// QR yang aktif menurut server. Null jika QR sudah dimatikan (mis. dari HP lain).
-  Future<String?> fetchQr(String vehicleId) async {
+  Future<String?> fetchQr(String walletId) async {
     final session = _session;
     try {
-      final r = await _auth.authorized('GET', '/v1/user/vehicles/$vehicleId/qr');
+      final r = await _auth.authorized('GET', '/v1/user/wallets/$walletId/qr');
       final qr = r!['qr'] as String;
-      if (session == _session) await _saveQr(vehicleId, qr);
+      if (session == _session) await _saveQr(walletId, qr);
       return qr;
     } on ApiException catch (e) {
-      if (e.code != 'qr_not_active' && e.code != 'vehicle_not_found') rethrow;
-      if (session == _session) await _saveQr(vehicleId, null);
+      if (e.code != 'qr_not_active' && e.code != 'wallet_not_found') rethrow;
+      if (session == _session) await _saveQr(walletId, null);
       return null;
     }
   }
 
-  /// Buat QR baru. QR lama dari plat ini langsung ditolak petugas.
-  Future<String> createQr(String vehicleId) async {
+  /// Buat QR baru. QR lama milik pengguna ini langsung ditolak petugas.
+  Future<String> createQr(String walletId) async {
     final session = _session;
     final String qr;
     try {
-      qr = (await _auth.authorized('POST', '/v1/user/vehicles/$vehicleId/qr'))!['qr'] as String;
+      qr = (await _auth.authorized('POST', '/v1/user/wallets/$walletId/qr'))!['qr'] as String;
     } on NetworkException {
       // Server mungkin sudah mengganti QR, jadi salinan lama tidak boleh ditampilkan lagi.
-      if (session == _session) await _saveQr(vehicleId, null);
+      if (session == _session) await _saveQr(walletId, null);
       rethrow;
     }
-    if (session == _session) await _saveQr(vehicleId, qr);
+    if (session == _session) await _saveQr(walletId, qr);
     await refresh();
     return qr;
   }
 
-  Future<void> revokeQr(String vehicleId) async {
-    await _auth.authorized('DELETE', '/v1/user/vehicles/$vehicleId/qr');
-    await _saveQr(vehicleId, null);
+  Future<void> revokeQr(String walletId) async {
+    await _auth.authorized('DELETE', '/v1/user/wallets/$walletId/qr');
+    await _saveQr(walletId, null);
     await refresh();
   }
 
-  Future<void> blockCard(String vehicleId, String cardId) async {
-    await _auth.authorized('POST', '/v1/user/vehicles/$vehicleId/cards/$cardId/block');
+  Future<void> blockCard(String walletId, String cardId) async {
+    await _auth.authorized('POST', '/v1/user/wallets/$walletId/cards/$cardId/block');
+    await refresh();
+  }
+
+  /// Tambah kendaraan dengan saldo baru Rp0. QR-nya langsung aktif.
+  Future<Wallet> addVehicle(String plate, VehicleType type) =>
+      _wallet('/v1/user/wallets', {'plate': plate, 'vehicle_type': type.code});
+
+  /// Hubungkan kartu RFID ke akun. [merge] true = gabungkan saldonya ke saldo plat yang sama di akun ini.
+  Future<Wallet> linkCard(String cardUid, {bool merge = false}) =>
+      _wallet('/v1/user/wallets/link-card', {'card_uid': cardUid, 'merge': merge});
+
+  /// Ikut memakai saldo orang lain dengan kode undangan.
+  Future<Wallet> acceptInvitation(String code) => _wallet('/v1/user/invitations/accept', {'code': code});
+
+  Future<Wallet> _wallet(String path, Map<String, dynamic> body) async {
+    final w = Wallet.fromJson((await _auth.authorized('POST', path, body: body))!);
+    await refresh();
+    return w;
+  }
+
+  Future<Invitation> invite(String walletId) async =>
+      Invitation.fromJson((await _auth.authorized('POST', '/v1/user/wallets/$walletId/invitations'))!);
+
+  /// Keluarkan anggota, atau keluar sendiri dari saldo bersama. QR anggota itu langsung mati.
+  Future<void> removeMember(String walletId, String memberId) async {
+    await _auth.authorized('DELETE', '/v1/user/wallets/$walletId/members/$memberId');
+    await refresh();
+    if (error == null && account?.wallet(walletId) == null) await _saveQr(walletId, null);
+  }
+
+  Future<void> setPhone(String phone) async {
+    await _auth.authorized('PUT', '/v1/user/me', body: {'phone': phone});
     await refresh();
   }
 
   /// Isi saldo. Hasilnya saldo baru, atau pesanan yang harus dibayar dengan QRIS (selesaikan dengan
   /// [finishTopup]). Melempar [TopupFailed] jika pembayarannya tidak bisa dilanjutkan.
-  Future<TopupOutcome> topup(String vehicleId, int amount) async {
+  Future<TopupOutcome> topup(String walletId, int amount) async {
     final session = _session;
-    final done = await _pending.run('$vehicleId|$amount', (key) async {
-      final body = {'client_txn_id': key, 'vehicle_id': vehicleId, 'amount': amount};
+    final done = await _pending.run('$walletId|$amount', (key) async {
+      final body = {'client_txn_id': key, 'wallet_id': walletId, 'amount': amount};
       final done = topupOutcome(body, await _sendTopup(body));
       if (done.order != null && session == _session) await _orders.add(done.order!);
       return done;
@@ -186,9 +218,9 @@ class AccountController extends ChangeNotifier {
     await _orders.clear();
   }
 
-  Future<void> _saveQr(String vehicleId, String? qr) async {
-    if (_qr[vehicleId] == qr) return;
-    qr == null ? _qr.remove(vehicleId) : _qr[vehicleId] = qr;
+  Future<void> _saveQr(String walletId, String? qr) async {
+    if (_qr[walletId] == qr) return;
+    qr == null ? _qr.remove(walletId) : _qr[walletId] = qr;
     await _store.write(_kQr, jsonEncode(_qr));
   }
 }

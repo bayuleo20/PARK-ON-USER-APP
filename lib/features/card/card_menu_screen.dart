@@ -8,22 +8,19 @@ import '../../app/widgets.dart';
 import '../../core/format.dart';
 import '../../data/card_controller.dart';
 import '../../data/payment_orders.dart';
-import '../login/login_screen.dart';
 import '../vehicles/topup_screen.dart';
 import 'card_lookup_screen.dart';
 
-/// Menu pemilik kartu Park-On, sama dengan web pengguna. Hanya QR kendaraan dan akun yang perlu masuk.
+/// Cek dan isi saldo tanpa akun, dengan kartu atau QR kendaraan.
 class CardMenuScreen extends StatelessWidget {
-  const CardMenuScreen({super.key, required this.onLoggedIn});
-
-  final VoidCallback onLoggedIn;
+  const CardMenuScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final cards = Services.of(context).cards;
     void open(Widget page) => unawaited(Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page)));
     return Scaffold(
-      appBar: AppBar(title: const Text('Kartu Park-On')),
+      appBar: AppBar(title: const Text('Kartu atau QR Park-On')),
       body: ListenableBuilder(
         listenable: cards,
         builder: (context, _) => PageBody(
@@ -32,7 +29,7 @@ class CardMenuScreen extends StatelessWidget {
             ChoiceCard(
               icon: Icons.account_balance_wallet_outlined,
               title: 'Cek saldo',
-              text: 'Pakai plat nomor dan nomor kartu.',
+              text: 'Tempelkan kartu ke HP, atau scan QR kendaraan.',
               onTap: () => open(const CardLookupScreen()),
             ),
             ChoiceCard(
@@ -41,16 +38,10 @@ class CardMenuScreen extends StatelessWidget {
               text: 'Tambah saldo parkir kendaraan Anda.',
               onTap: () => open(const CardLookupScreen(topup: true)),
             ),
-            ChoiceCard(
-              icon: Icons.qr_code_2,
-              title: 'QR kendaraan dan akun',
-              text: 'Masuk dengan nomor HP pemilik. Bisa parkir pakai QR di HP tanpa kartu.',
-              onTap: () => open(LoginScreen(onLoggedIn: onLoggedIn)),
-            ),
             const CheckoutNotice.balance(),
             const Note(
-              'Belum punya kartu? Daftarkan kendaraan ke petugas parkir Park-On atau merchant terdaftar. '
-              'Pendaftaran tidak bisa lewat app ini.',
+              'Belum punya kartu? Daftar di petugas parkir Park-On atau merchant terdaftar, '
+              'atau buat akun di app ini dan parkir pakai QR.',
             ),
           ],
         ),
@@ -72,7 +63,7 @@ class PendingCardTopups extends StatelessWidget {
           MaterialPageRoute<void>(
             builder: (_) => TopupScreen.card(
               cards,
-              card: (plate: o.body['plate'] as String, suffix: o.body['card_suffix'] as String),
+              card: CardProof.of(o),
               plate: formatPlate(o.plateNo),
               order: o,
             ),

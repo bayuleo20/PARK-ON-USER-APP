@@ -11,7 +11,7 @@ import '../login/login_screen.dart';
 import '../tickets/buy_ticket_screen.dart';
 import '../tickets/tickets_screen.dart';
 
-/// Beranda sebelum masuk, sama dengan web pengguna. Nomor HP baru diminta untuk QR kendaraan dan akun.
+/// Beranda sebelum masuk, sama dengan web pengguna. Karcis, cek saldo, dan isi saldo tidak perlu akun.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, this.notice, required this.onLoggedIn});
 
@@ -56,9 +56,15 @@ class WelcomeScreen extends StatelessWidget {
             ),
             ChoiceCard(
               icon: Icons.credit_card,
-              title: 'Saya punya kartu Park-On',
-              text: 'Cek saldo, isi saldo, atau tampilkan QR kendaraan.',
-              onTap: () => open(CardMenuScreen(onLoggedIn: onLoggedIn)),
+              title: 'Saya punya kartu atau QR',
+              text: 'Cek saldo dan isi saldo tanpa akun.',
+              onTap: () => open(const CardMenuScreen()),
+            ),
+            ChoiceCard(
+              icon: Icons.person_outline,
+              title: 'Masuk atau daftar akun',
+              text: 'Tambah kendaraan sendiri dan parkir pakai QR di HP, tanpa kartu.',
+              onTap: login,
             ),
             TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),
           ],

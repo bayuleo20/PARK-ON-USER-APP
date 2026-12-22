@@ -4,6 +4,7 @@ import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/format.dart';
 import 'help_view.dart';
+import 'phone_screen.dart';
 
 class AccountTab extends StatelessWidget {
   const AccountTab({super.key});
@@ -35,10 +36,20 @@ class AccountTab extends StatelessWidget {
               children: [
                 ListenableBuilder(
                   listenable: services.account,
-                  builder: (context, _) => Text(
-                    'Nomor HP: ${formatPhone(services.account.account?.phone ?? '-')}',
-                    style: const TextStyle(fontSize: 18),
-                  ),
+                  builder: (context, _) {
+                    final me = services.account.account;
+                    return Text(
+                      'Email: ${me?.email ?? '-'}\nNomor HP: ${formatPhone(me?.phone ?? 'belum diisi')}',
+                      style: const TextStyle(fontSize: 18),
+                    );
+                  },
+                ),
+                BusyButton(
+                  label: 'Ubah nomor HP',
+                  icon: Icons.edit_outlined,
+                  primary: false,
+                  onPressed: () =>
+                      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PhoneScreen())),
                 ),
                 BusyButton(
                   label: 'Keluar dari akun',

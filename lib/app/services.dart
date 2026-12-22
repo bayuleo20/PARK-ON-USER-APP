@@ -5,6 +5,8 @@ import '../core/config.dart';
 import '../data/account_controller.dart';
 import '../data/card_controller.dart';
 import '../data/ticket_controller.dart';
+import '../device/card_reader.dart';
+import '../device/qr_tools.dart';
 
 /// Dependensi app, disusun di `main.dart` (atau di test) dan dibaca layar lewat [Services.of].
 class Services extends InheritedWidget {
@@ -15,6 +17,8 @@ class Services extends InheritedWidget {
     required this.account,
     required this.tickets,
     required this.cards,
+    required this.cardReader,
+    required this.qrTools,
     this.clock = DateTime.now,
     required super.child,
   });
@@ -24,6 +28,8 @@ class Services extends InheritedWidget {
   final AccountController account;
   final TicketController tickets;
   final CardController cards;
+  final CardReader cardReader;
+  final QrTools qrTools;
   final DateTime Function() clock;
 
   static Services of(BuildContext context) => context.getInheritedWidgetOfExactType<Services>()!;

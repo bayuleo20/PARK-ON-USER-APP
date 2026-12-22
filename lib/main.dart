@@ -9,6 +9,8 @@ import 'core/secure_store.dart';
 import 'data/account_controller.dart';
 import 'data/card_controller.dart';
 import 'data/ticket_controller.dart';
+import 'device/card_reader.dart';
+import 'device/qr_tools.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +24,8 @@ void main() {
     account: AccountController(auth: auth, store: store),
     cards: CardController(transport: transport, store: store),
     tickets: TicketController(transport: transport, store: store),
+    cardReader: PlatformCardReader(),
+    qrTools: PlatformQrTools(),
     child: const ParkOnUserApp(),
   ));
 }

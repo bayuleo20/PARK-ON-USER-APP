@@ -10,10 +10,11 @@ import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/card_controller.dart';
 import '../../data/models.dart';
+import '../../device/qr_tools.dart';
 import '../vehicles/topup_screen.dart';
+import 'card_tap_panel.dart';
 
-/// Isi plat dan 4 karakter terakhir nomor kartu, lalu lihat saldo atau ([topup]) lanjut ke isi saldo.
-/// Plat saja tidak cukup karena plat terlihat siapa saja.
+/// Kenali kartu atau QR, lalu lihat saldo atau ([topup]) lanjut ke isi saldo. Tanpa masuk.
 class CardLookupScreen extends StatefulWidget {
   const CardLookupScreen({super.key, this.topup = false});
 
@@ -24,9 +25,146 @@ class CardLookupScreen extends StatefulWidget {
 }
 
 class _CardLookupScreenState extends State<CardLookupScreen> {
+  ApiFailure? _error;
+  bool _busy = false;
+
+  Future<void> _open(CardProof card) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await Services.of(context).cards.balance(card);
+      if (mounted) unawaited(Navigator.push(context, cardResultRoute(context, card, r, topup: widget.topup)));
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _qr(Future<String?> Function() read) async {
+    if (_busy) return;
+    setState(() => _error = null);
+    try {
+      final text = await read();
+      if (text == null || !mounted) return;
+      if (!isVehicleQr(text)) {
+        throw const QrToolsFailure('Ini bukan QR kendaraan Park-On. Karcis harian tidak punya saldo.');
+      }
+      await _open(CardProof.qr(text));
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final qr = Services.of(context).qrTools;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.topup ? 'Isi saldo' : 'Cek saldo')),
+      body: PageBody(
+        children: [
+          CardTapPanel(
+            busy: _busy,
+            onCard: (uid) => _open(CardProof.card(uid)),
+            unsupportedText: 'Pakai QR kendaraan, atau ketik nomor kartu.',
+          ),
+          if (_error != null) StatusBanner(tone: Tone.error, title: _error!.userMessage),
+          Text('Atau pakai QR kendaraan', style: Theme.of(context).textTheme.titleMedium),
+          BusyButton(
+            label: 'Scan QR',
+            icon: Icons.qr_code_scanner,
+            primary: false,
+            onPressed: _busy ? null : () => _qr(() => qr.scan(context)),
+          ),
+          BusyButton(
+            label: 'Pilih gambar QR dari galeri',
+            icon: Icons.image_outlined,
+            primary: false,
+            onPressed: _busy ? null : () => _qr(qr.fromGallery),
+          ),
+          TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => CardNumberScreen(topup: widget.topup)),
+            ),
+            child: const Text('Kartu tidak terbaca? Ketik nomor kartu'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Route<void> cardResultRoute(BuildContext context, CardProof card, CardBalance r, {required bool topup}) =>
+    MaterialPageRoute<void>(
+      builder: (_) => topup
+          ? TopupScreen.card(Services.of(context).cards, card: card, plate: r.plate)
+          : CardBalanceScreen(card: card, balance: r),
+    );
+
+/// Saldo dari kartu atau QR yang baru dibaca.
+class CardBalanceScreen extends StatefulWidget {
+  const CardBalanceScreen({super.key, required this.card, required this.balance});
+
+  final CardProof card;
+  final CardBalance balance;
+
+  @override
+  State<CardBalanceScreen> createState() => _CardBalanceScreenState();
+}
+
+class _CardBalanceScreenState extends State<CardBalanceScreen> {
+  late CardBalance _balance = widget.balance;
+  ApiFailure? _error;
+
+  /// Setelah isi saldo, muat ulang supaya saldo lama tidak tertinggal di layar.
+  Future<void> _topup() async {
+    final cards = Services.of(context).cards;
+    await Navigator.push(context, cardResultRoute(context, widget.card, _balance, topup: true));
+    try {
+      final r = await cards.balance(widget.card);
+      if (mounted) {
+        setState(() {
+          _balance = r;
+          _error = null;
+        });
+      }
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Saldo')),
+        body: PageBody(
+          children: [
+            _Balance(_balance, onTopup: () => unawaited(_topup())),
+            if (_error != null)
+              StatusBanner(tone: Tone.warning, title: 'Saldo belum bisa diperbarui', text: _error!.userMessage),
+            const CheckoutNotice.balance(),
+          ],
+        ),
+      );
+}
+
+/// Cadangan bila kartu tidak bisa ditempel dan tidak ada QR: plat dan 4 karakter terakhir nomor kartu.
+/// Plat saja tidak cukup karena plat terlihat siapa saja.
+class CardNumberScreen extends StatefulWidget {
+  const CardNumberScreen({super.key, this.topup = false});
+
+  final bool topup;
+
+  @override
+  State<CardNumberScreen> createState() => _CardNumberScreenState();
+}
+
+class _CardNumberScreenState extends State<CardNumberScreen> {
   final _plate = TextEditingController();
   final _suffix = TextEditingController();
-  CardBalance? _result;
   String? _error;
   bool _busy = false;
 
@@ -37,35 +175,24 @@ class _CardLookupScreenState extends State<CardLookupScreen> {
     super.dispose();
   }
 
-  CardProof get _card => (plate: cleanPlate(_plate.text), suffix: _suffix.text);
-
-  void _edited() => setState(() {
-        _result = null;
-        _error = null;
-      });
+    void _edited() => setState(() => _error = null);
 
   Future<void> _submit() async {
     if (_busy) return;
-    final card = _card;
-    if (card.plate.length < 3 || card.suffix.length != 4) {
-      setState(() => _error = card.plate.length < 3 ? 'Isi plat nomor.' : 'Isi 4 karakter terakhir nomor kartu.');
+    final plate = cleanPlate(_plate.text);
+    if (plate.length < 3 || _suffix.text.length != 4) {
+      setState(() => _error = plate.length < 3 ? 'Isi plat nomor.' : 'Isi 4 karakter terakhir nomor kartu.');
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _error = null;
-      _result = null;
     });
     try {
-      final cards = Services.of(context).cards;
-      final r = await cards.balance(card);
-      if (!mounted) return;
-      if (widget.topup) {
-        unawaited(Navigator.pushReplacement(context, _topupRoute(cards, card, r)));
-      } else {
-        setState(() => _result = r);
-      }
+      final card = CardProof.plate(plate, _suffix.text);
+      final r = await Services.of(context).cards.balance(card);
+      if (mounted) unawaited(Navigator.push(context, cardResultRoute(context, card, r, topup: widget.topup)));
     } on ApiFailure catch (e) {
       if (mounted) setState(() => _error = e.userMessage);
     } finally {
@@ -73,20 +200,10 @@ class _CardLookupScreenState extends State<CardLookupScreen> {
     }
   }
 
-  Route<void> _topupRoute(CardController cards, CardProof card, CardBalance r) =>
-      MaterialPageRoute<void>(builder: (_) => TopupScreen.card(cards, card: card, plate: r.plate));
-
-  /// Setelah isi saldo, muat ulang supaya saldo lama tidak tertinggal di layar.
-  Future<void> _topup(CardBalance r) async {
-    await Navigator.push(context, _topupRoute(Services.of(context).cards, _card, r));
-    if (mounted) await _submit();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final r = _result;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.topup ? 'Isi saldo' : 'Cek saldo')),
+      appBar: AppBar(title: const Text('Ketik nomor kartu')),
       body: PageBody(
         children: [
           Text('Plat nomor', style: Theme.of(context).textTheme.titleMedium),
@@ -116,10 +233,7 @@ class _CardLookupScreenState extends State<CardLookupScreen> {
           ),
           const _CardHelp(),
           if (_error != null) StatusBanner(tone: Tone.error, title: _error!),
-          if (r == null)
-            BusyButton(label: widget.topup ? 'Lanjut' : 'Cek saldo', busy: _busy, onPressed: _submit)
-          else
-            _Balance(r, onTopup: () => unawaited(_topup(r))),
+          BusyButton(label: 'Lanjut', busy: _busy, onPressed: _submit),
         ],
       ),
     );

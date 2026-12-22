@@ -13,12 +13,12 @@ const _faq = [
   ),
   (
     'Kartu saya hilang.',
-    'Buka tab Kendaraan, tekan Kelola kartu dan QR, lalu blokir kartu itu. Saldo tetap aman karena melekat ke plat, '
-        'bukan ke kartu.',
+    'Jika kartu sudah terhubung ke akun, buka tab Kendaraan, tekan Kelola, lalu blokir kartu itu. Saldo tetap aman '
+        'di akun. Jika belum terhubung, hubungi CS Park-On.',
   ),
   (
     'HP saya hilang.',
-    'Masuk ke akun ini dari HP lain atau dari web Park-On, buka Kelola kartu dan QR, lalu tekan Matikan QR. '
+    'Masuk ke akun ini dari HP lain atau dari web Park-On, buka Kelola, lalu tekan Matikan QR. '
         'Setelah itu buat QR baru.',
   ),
   (
@@ -26,9 +26,18 @@ const _faq = [
     'QR kendaraan dan karcis yang pernah dibuka di HP ini tetap tampil tanpa sinyal. Tunjukkan saja ke petugas.',
   ),
   (
-    'Bisa daftar kendaraan atau kartu dari app?',
-    'Belum. Pendaftaran dilakukan di petugas parkir Park-On atau merchant terdaftar. Minta nomor HP Anda dicatat '
-        'sebagai pemilik supaya kendaraan muncul di app ini.',
+    'Bagaimana cara parkir tanpa kartu?',
+    'Buat akun dengan email, tambah kendaraan, lalu isi saldo. Di lokasi parkir, tunjukkan QR kendaraan dari app '
+        'atau QR yang Anda cetak sendiri.',
+  ),
+  (
+    'Saya sudah punya kartu. Bisa masuk ke app?',
+    'Bisa. Di tab Kendaraan pilih Hubungkan kartu, lalu tempelkan kartu ke HP. Saldo kartu langsung muncul di akun.',
+  ),
+  (
+    'Satu kendaraan dipakai beberapa orang. Bagaimana saldonya?',
+    'Setiap akun punya saldo sendiri untuk plat yang sama. Kalau mau memakai satu saldo bersama, buka Kelola lalu '
+        'undang orang itu. Masing-masing punya QR sendiri.',
   ),
   (
     'Saya salah mengetik plat di karcis.',

@@ -35,6 +35,13 @@ void main() {
       expect(formatPhone('+62813****1111'), '0813-****-1111');
     });
 
+    test('email', () {
+      expect(cleanEmail(' Siti@Contoh.com '), 'siti@contoh.com');
+      for (final s in ['', 'siti', 'siti@contoh', 'si ti@contoh.com', '081300001111']) {
+        expect(cleanEmail(s), isNull, reason: s);
+      }
+    });
+
     test('tanggal', () {
       final now = DateTime(2026, 12, 31, 23, 59);
       expect(dayLabel(DateTime(2026, 12, 31), now), 'Hari ini');

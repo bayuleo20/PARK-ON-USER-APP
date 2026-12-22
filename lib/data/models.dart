@@ -1,7 +1,7 @@
 import '../core/format.dart';
 import 'payment_orders.dart';
 
-/// Model balasan API pengguna. Acuan: `api/openapi.yaml` 0.15.0 di repo PARK-ON-BACKEND.
+/// Model balasan API pengguna. Acuan: `api/openapi.yaml` 0.17.0 di repo PARK-ON-BACKEND.
 enum VehicleType {
   motor('motor', 'Motor'),
   mobil('mobil', 'Mobil'),
@@ -20,7 +20,7 @@ enum VehicleType {
   }
 }
 
-/// Kartu RFID yang menunjuk ke satu plat. Nomornya hanya 4 karakter terakhir.
+/// Kartu RFID yang memotong saldo sebuah [Wallet]. Nomornya hanya 4 karakter terakhir.
 class OwnedCard {
   const OwnedCard({required this.id, required this.suffix, required this.status, this.assignedAt});
 
@@ -41,58 +41,119 @@ class OwnedCard {
   bool get isActive => status == 'assigned';
 }
 
-class OwnedVehicle {
-  const OwnedVehicle({
+/// Orang yang memakai satu saldo bersama. Email selain milik sendiri disamarkan server.
+class WalletMember {
+  const WalletMember({required this.id, required this.email, required this.isOwner, required this.isYou});
+
+  factory WalletMember.fromJson(Map<String, dynamic> j) => WalletMember(
+        id: j['id'] as String,
+        email: j['email'] as String? ?? '',
+        isOwner: j['role'] == 'owner',
+        isYou: j['is_you'] as bool,
+      );
+
+  final String id;
+  final String email;
+  final bool isOwner;
+  final bool isYou;
+}
+
+/// Satu saldo untuk satu kendaraan (schema UserWallet). Plat yang sama bisa punya beberapa saldo terpisah,
+/// masing-masing milik akun atau kartu yang berbeda.
+class Wallet {
+  const Wallet({
     required this.id,
     required this.plateNo,
     required this.type,
+    required this.active,
     required this.balance,
+    required this.isOwner,
+    required this.memberId,
     required this.qrActive,
     required this.cards,
     required this.maxCards,
+    required this.members,
+    required this.maxMembers,
   });
 
-  factory OwnedVehicle.fromJson(Map<String, dynamic> j) => OwnedVehicle(
+  factory Wallet.fromJson(Map<String, dynamic> j) => Wallet(
         id: j['id'] as String,
         plateNo: j['plate_no'] as String,
         type: VehicleType.tryParse(j['vehicle_type']),
+        active: j['active'] as bool,
         balance: j['balance'] as int,
+        isOwner: j['role'] == 'owner',
+        memberId: j['member_id'] as String,
         qrActive: j['qr_active'] as bool,
         maxCards: j['max_cards'] as int,
         cards: [for (final c in j['cards'] as List) OwnedCard.fromJson(c as Map<String, dynamic>)],
+        maxMembers: j['max_members'] as int,
+        members: [for (final m in j['members'] as List) WalletMember.fromJson(m as Map<String, dynamic>)],
       );
 
   final String id;
   final String plateNo;
   final VehicleType? type;
+
+  /// False jika kendaraannya dinonaktifkan Park-On.
+  final bool active;
   final int balance;
+
+  /// Pemilik saldo: boleh mengundang, mengeluarkan anggota, dan memblokir kartu.
+  final bool isOwner;
+
+  /// Keanggotaan pengguna ini, untuk keluar dari saldo bersama.
+  final String memberId;
+
+  /// QR milik pengguna ini. Setiap anggota punya QR sendiri.
   final bool qrActive;
   final List<OwnedCard> cards;
   final int maxCards;
+  final List<WalletMember> members;
+  final int maxMembers;
 
   String get plate => formatPlate(plateNo);
   int get activeCards => cards.where((c) => c.isActive).length;
 }
 
-/// Nomor HP (disamarkan server) dan kendaraan miliknya.
+/// Akun pengguna dan semua saldonya.
 class Account {
-  const Account({required this.phone, required this.vehicles});
+  const Account({required this.email, required this.phone, required this.wallets});
 
   factory Account.fromJson(Map<String, dynamic> j) => Account(
-        phone: j['phone'] as String,
-        vehicles: [for (final v in j['vehicles'] as List) OwnedVehicle.fromJson(v as Map<String, dynamic>)],
+        email: j['email'] as String,
+        phone: j['phone'] as String?,
+        wallets: [for (final w in j['wallets'] as List) Wallet.fromJson(w as Map<String, dynamic>)],
       );
 
-  final String phone;
-  final List<OwnedVehicle> vehicles;
+  /// Disamarkan server.
+  final String email;
 
-  OwnedVehicle? vehicle(String id) {
-    for (final v in vehicles) {
-      if (v.id == id) return v;
+  /// Disamarkan server. Null jika belum diisi.
+  final String? phone;
+  final List<Wallet> wallets;
+
+  Wallet? wallet(String id) {
+    for (final w in wallets) {
+      if (w.id == id) return w;
     }
     return null;
   }
 }
+
+/// Kode undangan untuk memakai satu saldo bersama. Sekali pakai.
+class Invitation {
+  const Invitation({required this.code, required this.expiresAt});
+
+  factory Invitation.fromJson(Map<String, dynamic> j) =>
+      Invitation(code: j['code'] as String, expiresAt: DateTime.parse(j['expires_at'] as String).toLocal());
+
+  final String code;
+  final DateTime expiresAt;
+}
+
+/// Isi QR kendaraan selalu berawalan ini, jadi QR lain ditolak tanpa bertanya ke server.
+bool isVehicleQr(String text) => text.startsWith('PV1.');
 
 /// Lokasi parkir yang menjual karcis.
 class ParkingLocation {
