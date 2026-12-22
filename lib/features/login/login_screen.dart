@@ -4,19 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
-import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/auth_service.dart';
 import '../../core/format.dart';
-import '../tickets/tickets_screen.dart';
 
-/// Masuk dengan nomor HP pemilik dan kode OTP. Karcis yang tersimpan di HP tetap bisa dibuka dari sini.
+/// Masuk dengan nomor HP pemilik dan kode OTP, dibuka dari pilihan "Kendaraan saya" di beranda.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.notice, required this.onLoggedIn});
+  const LoginScreen({super.key, required this.onLoggedIn});
 
-  /// Alasan sesi sebelumnya berakhir.
-  final String? notice;
   final VoidCallback onLoggedIn;
 
   @override
@@ -101,45 +97,23 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final sent = _sent;
-    final tickets = Services.of(context).tickets;
     return PopScope(
       canPop: sent == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _changeNumber();
       },
       child: Scaffold(
-        appBar: AppBar(title: const ParkOnLogo(onDark: true)),
-        body: PageBody(
-          children: [
-            if (widget.notice != null && sent == null) StatusBanner(tone: Tone.info, title: widget.notice!),
-            if (sent == null) ..._phoneStep(context) else ..._codeStep(context, sent),
-            if (sent == null)
-              ListenableBuilder(
-                listenable: tickets,
-                builder: (context, _) => tickets.upcoming.isEmpty && tickets.orders.isEmpty
-                    ? const SizedBox.shrink()
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 12,
-                        children: [
-                          const Divider(height: 32),
-                          Text('Karcis di HP ini', style: Theme.of(context).textTheme.titleMedium),
-                          if (tickets.orders.isNotEmpty) PendingTickets(tickets.orders),
-                          for (final t in tickets.upcoming) TicketTile(t),
-                        ],
-                      ),
-              ),
-          ],
-        ),
+        appBar: AppBar(title: const Text('Kendaraan saya')),
+        body: PageBody(children: sent == null ? _phoneStep(context) : _codeStep(context, sent)),
       ),
     );
   }
 
   List<Widget> _phoneStep(BuildContext context) => [
-        Text('Masuk', style: Theme.of(context).textTheme.headlineMedium),
+        Text('Masuk untuk membuka kendaraan Anda', style: Theme.of(context).textTheme.headlineSmall),
         const Text(
           'Pakai nomor HP pemilik yang dicatat petugas saat kendaraan didaftarkan. '
-          'Kami kirim kode 6 angka ke nomor itu.',
+          'Kami kirim kode 6 angka ke nomor itu, supaya hanya pemilik yang bisa membuka saldo dan QR.',
         ),
         TextField(
           controller: _phone,
@@ -151,6 +125,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         if (_error != null) StatusBanner(tone: Tone.error, title: _error!),
         BusyButton(label: 'Kirim kode', busy: _busy, onPressed: _request),
+        const StatusBanner(
+          tone: Tone.info,
+          title: 'Nomor HP belum dicatat petugas?',
+          text: 'Kendaraan belum akan muncul setelah masuk. Anda tetap bisa beli karcis harian tanpa masuk.',
+        ),
       ];
 
   List<Widget> _codeStep(BuildContext context, OtpRequest sent) => [

@@ -22,6 +22,8 @@ void main() {
   testWidgets('masuk dengan OTP lalu melihat saldo', (tester) async {
     final env = TestEnv();
     await env.pumpApp(tester);
+    expect(find.byType(TextField), findsNothing);
+    await tap(tester, 'Kendaraan saya');
     await tester.enterText(find.byType(TextField), '0813 0000 1111');
     await tap(tester, 'Kirim kode');
     expect(find.textContaining('Kodenya 123456'), findsOneWidget);
@@ -32,10 +34,76 @@ void main() {
     expect(find.text('Rp50.000'), findsOneWidget);
   });
 
+  testWidgets('tanpa masuk: beli karcis dari beranda, nomor HP tidak diminta', (tester) async {
+    final env = TestEnv()
+      ..on('GET /v1/public/locations', (_) => jsonResp(200, {
+            'items': [
+              {'id': 'l1', 'name': 'Pasar Kepanjen', 'area_name': 'Kabupaten Malang', 'tenant_name': 'Kab. Malang'},
+            ],
+          }))
+      ..on('GET /v1/public/tickets/quote', (_) => jsonResp(200, {'outcome': 'accepted', 'price': 2000, 'use_date': 'x'}))
+      ..on('POST /v1/public/tickets', (_) => jsonResp(200, ticketJson()));
+    await env.pumpApp(tester);
+    await tap(tester, 'Beli karcis harian');
+    await tap(tester, 'Pasar Kepanjen');
+    await tap(tester, 'Motor');
+    await tap(tester, 'Hari ini');
+    await tap(tester, 'Lanjut');
+    await tester.enterText(find.byType(TextField), 'n 77 cd');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Lanjut');
+    await tap(tester, 'Plat benar, bayar Rp2.000');
+    expect(find.byType(QrPanel), findsOneWidget);
+    await back(tester);
+    expect(find.text('Karcis di HP ini'), findsOneWidget);
+    expect(find.text('N 77 CD'), findsOneWidget);
+    expect(env.calls.where((c) => c.url.path.startsWith('/v1/user')), isEmpty);
+  });
+
+  testWidgets('kembali dari layar masuk, lalu buka bantuan', (tester) async {
+    final env = TestEnv();
+    await env.pumpApp(tester);
+    await tap(tester, 'Kendaraan saya');
+    await tester.enterText(find.byType(TextField), '081300001111');
+    await tap(tester, 'Kirim kode');
+    await back(tester);
+    expect(find.text('Kirim kode'), findsOneWidget);
+    await back(tester);
+    expect(find.text('Mau parkir?'), findsOneWidget);
+    await tap(tester, 'Bantuan');
+    expect(find.text('Kartu saya hilang.'), findsOneWidget);
+  });
+
+  testWidgets('sesi berakhir kembali ke beranda dengan ajakan masuk lagi', (tester) async {
+    final env = TestEnv();
+    await env.login();
+    env
+      ..on('GET /v1/user/me', (_) => apiError(401, 'unauthorized', 'token ditolak'))
+      ..on('POST /v1/user/refresh', (_) => apiError(401, 'unauthorized', 'token ditolak'));
+    await env.pumpApp(tester);
+    expect(find.text('Sesi berakhir. Silakan masuk lagi.'), findsOneWidget);
+    expect(find.text('Beli karcis harian'), findsOneWidget);
+    await tap(tester, 'Masuk lagi');
+    expect(find.text('Nomor HP'), findsOneWidget);
+  });
+
+  testWidgets('beranda dengan huruf besar 2x di layar kecil tidak meluber', (tester) async {
+    final env = TestEnv();
+    await env.pumpApp(tester);
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Kendaraan saya');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kode salah menampilkan pesan server', (tester) async {
     final env = TestEnv()
       ..on('POST /v1/user/otp/verify', (_) => apiError(401, 'otp_invalid', 'kode salah atau sudah kedaluwarsa'));
     await env.pumpApp(tester);
+    await tap(tester, 'Kendaraan saya');
     await tester.enterText(find.byType(TextField), '081300001111');
     await tap(tester, 'Kirim kode');
     await tester.enterText(find.byType(TextField), '000000');
@@ -173,7 +241,7 @@ void main() {
     expect(env.store.values.keys, ['tickets']);
   });
 
-  testWidgets('karcis QRIS yang belum dibayar bisa dilanjutkan dari layar masuk', (tester) async {
+  testWidgets('karcis QRIS yang belum dibayar bisa dilanjutkan dari beranda', (tester) async {
     final env = TestEnv();
     final gateway = FakeGateway(env);
     await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');

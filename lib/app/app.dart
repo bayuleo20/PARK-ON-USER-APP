@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/home/home_screen.dart';
-import '../features/login/login_screen.dart';
+import '../features/home/welcome_screen.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -41,6 +41,11 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
     await _services.account.clear();
   }
 
+  void _onLoggedIn() {
+    _navigator.currentState?.popUntil((r) => r.isFirst);
+    setState(() => _endMessage = null);
+  }
+
   @override
   void dispose() {
     unawaited(_sub?.cancel());
@@ -61,6 +66,6 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
             ? const Scaffold(backgroundColor: ParkOnColors.brand, body: Center(child: ParkOnLogo(height: 32, onDark: true)))
             : _services.auth.isLoggedIn
                 ? const HomeScreen()
-                : LoginScreen(notice: _endMessage, onLoggedIn: () => setState(() => _endMessage = null)),
+                : WelcomeScreen(notice: _endMessage, onLoggedIn: _onLoggedIn),
       );
 }
