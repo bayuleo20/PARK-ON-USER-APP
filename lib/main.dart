@@ -1,0 +1,25 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app/app.dart';
+import 'app/services.dart';
+import 'core/api_transport.dart';
+import 'core/auth_service.dart';
+import 'core/config.dart';
+import 'core/secure_store.dart';
+import 'data/account_controller.dart';
+import 'data/ticket_controller.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.fromEnvironment();
+  final store = PlatformSecureStore();
+  final transport = ApiTransport(baseUrl: config.apiBaseUrl);
+  final auth = AuthService(transport: transport, store: store);
+  runApp(Services(
+    config: config,
+    auth: auth,
+    account: AccountController(auth: auth, store: store),
+    tickets: TicketController(transport: transport, store: store),
+    child: const ParkOnUserApp(),
+  ));
+}

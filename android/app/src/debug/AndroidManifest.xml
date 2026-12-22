@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Hanya build debug: izinkan HTTP biasa ke dev server dan emulator.
+         Build release tetap memblokir cleartext (default Android), jadi wajib HTTPS. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:usesCleartextTraffic="true" />
+</manifest>

@@ -1,0 +1,47 @@
+name: park_on_user
+description: App pengguna (pengendara) Park-On untuk Android dan iOS.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Komponen Material; sejak Flutter 3.50 terpisah dari framework
+  material_ui: ^1.1.0
+  # HTTP ke backend Park-On (kontrak: PARK-ON-BACKEND/api/openapi.yaml)
+  http: ^1.7.0
+  # Token, QR kendaraan, dan karcis; dienkripsi Android Keystore / iOS Keychain
+  flutter_secure_storage: ^11.2.0
+  # Kunci idempoten (client_txn_id, ticket_id)
+  uuid: ^4.7.0
+  # Menggambar QR kendaraan dan karcis
+  qr_flutter: ^4.1.0
+  # Membuka chat WhatsApp CS
+  url_launcher: ^6.3.3
+  # Layar dibuat terang saat QR ditampilkan
+  screen_brightness: ^2.1.12
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Logo dan font resmi Park-On (font: lisensi OFL, lihat assets/fonts/OFL-*.txt)
+  assets:
+    - assets/brand/
+  fonts:
+    - family: Inter
+      fonts:
+        - { asset: assets/fonts/Inter-400.ttf, weight: 400 }
+        - { asset: assets/fonts/Inter-500.ttf, weight: 500 }
+        - { asset: assets/fonts/Inter-600.ttf, weight: 600 }
+        - { asset: assets/fonts/Inter-700.ttf, weight: 700 }
+    - family: PlusJakartaSans
+      fonts:
+        - { asset: assets/fonts/PlusJakartaSans-600.ttf, weight: 600 }
+        - { asset: assets/fonts/PlusJakartaSans-700.ttf, weight: 700 }

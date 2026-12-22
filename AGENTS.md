@@ -1,0 +1,55 @@
+# Panduan untuk AI agent dan engineer
+
+Berlaku untuk semua AI coding agent dan anggota tim.
+Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode: Inggris.
+
+## Konteks
+
+- App Android dan iOS untuk pemilik kendaraan (bukan jukir). Versi web dengan fungsi serupa: `bayuleo20/park-on-user-web`.
+- Rancangan dan keputusan produk: repo knowledge `bayuleo20/PARK-ON`,
+  `knowledge/70-project-claude/brief-web-dan-app-pengguna.md`.
+- Backend: `bayuleo20/PARK-ON-BACKEND`. **`api/openapi.yaml` di sana adalah sumber kebenaran.**
+  Butuh perubahan API? Ubah spec di repo backend dulu.
+- Hanya buat layar untuk data yang endpoint-nya sudah ada. Jangan membuat layar dengan data palsu.
+- **Repo ini publik.** Jangan menulis alamat server internal, kredensial, nomor CS, atau data pengguna.
+
+## Aturan produk (Bayu, 2026-12-21)
+
+- Saldo melekat ke **plat**. Kartu dan QR kendaraan memotong saldo plat yang sama.
+- Pengguna tidak bisa mendaftarkan kendaraan atau kartu dari app; itu di petugas atau merchant.
+- Karcis sekali beli **tidak punya saldo dan tidak bisa diisi**. Plat di karcis tidak bisa diubah setelah dibayar.
+- Petugas tidak menerima tunai. Jangan menulis teks yang menyuruh membayar tunai ke petugas.
+- Pembayaran dan OTP masih **dummy**. Catatan "Uji coba" dihapus saat payment gateway nyata dipasang.
+
+## Kode
+
+- `lib/core`: koneksi API, sesi, penyimpanan aman. `lib/data`: model dan controller. `lib/features`: layar.
+- Flutter 3.50 memisahkan Material: impor `package:material_ui/material_ui.dart`, bukan `flutter/material.dart`.
+- Error API: `{"code","message","request_id"}`. Tampilkan `message`; pakai `code` untuk logika.
+- Refresh token **sekali pakai**, jadi refresh hanya lewat `AuthService` (diserialkan). Jangan menambah jalur lain.
+- Permintaan yang memotong uang memakai kunci idempoten dari `PendingKeys`. Kunci dipakai ulang sampai server
+  memberi jawaban pasti, supaya sinyal putus tidak membuat bayar dobel.
+- Uang: rupiah integer, jangan float.
+- Token, isi QR, dan karcis hanya disimpan di `SecureStore`. Jangan dicatat di log.
+- QR kendaraan dan karcis harus bisa dibuka **tanpa sinyal**. Karcis tetap ada setelah keluar akun,
+  karena karcis hilang tidak diterbitkan ulang.
+- HTTP tanpa TLS hanya di build debug (`android/app/src/debug`).
+
+## Tampilan untuk semua kalangan (Bayu, 2026-12-21)
+
+- Huruf minimal 16 px, catatan minimal 14 px, tombol dan isian minimal 48 px.
+- Satu pertanyaan per layar untuk alur panjang. Pilihan berupa tombol besar.
+- Plat ditampilkan seperti plat asli dan dikonfirmasi sebelum bayar.
+- Bahasa awam dan sapaan "Anda". "QR plat" ditulis "QR kendaraan". Peringatan wajib checkout memakai `CheckoutNotice`.
+- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) ada di layar "Kelola".
+- Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.
+
+## Perintah
+
+```
+flutter analyze
+flutter test
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+```
+
+Build APK di GitHub Actions hanya manual. Pull request hanya menjalankan analyze dan test.

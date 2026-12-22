@@ -32,8 +32,19 @@ HTTP tanpa TLS hanya jalan di build debug.
 ## Cek dan build
 
 - `flutter analyze` dan `flutter test`, otomatis di setiap pull request.
-- APK debug: Actions > **Build APK** > Run workflow (manual). Alamat backend dari secret `API_BASE_URL`
-  atau input. Secret opsional: `CS_WHATSAPP`, `DEBUG_KEYSTORE_BASE64`.
+- APK debug: Actions > **Build APK** > Run workflow (manual). APK dikirim ke grup tester di Firebase App
+  Distribution. Kalau secret Firebase belum lengkap atau `distribute` tidak dicentang, APK jadi artifact GitHub.
 - Build release masih memakai kunci debug. Siapkan kunci rilis sebelum masuk Play Store.
+
+| Secret | Isi |
+|---|---|
+| `API_BASE_URL` | Alamat backend yang ditanam di APK |
+| `DEBUG_KEYSTORE_BASE64` | Kunci tanda tangan APK uji. Harus tetap sama supaya update bisa dipasang di atas app lama |
+| `FIREBASE_APP_ID` | App ID Android di Firebase (package `id.parkon.user`) |
+| `FIREBASE_WIF_PROVIDER` | Workload Identity Provider khusus repo ini |
+| `FIREBASE_SERVICE_ACCOUNT_EMAIL` | Service account dengan role Firebase App Distribution Admin |
+| `CS_WHATSAPP` (opsional) | Nomor WhatsApp CS |
+
+Grup tester bawaan `internal`, bisa diganti lewat variable `FIREBASE_TESTER_GROUPS`.
 
 Aturan pengembangan ada di [AGENTS.md](AGENTS.md).
