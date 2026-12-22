@@ -1,0 +1,7 @@
+// Salin menjadi Local.xcconfig, lalu isi. File hasil salinan tidak masuk git.
+//
+// Untuk uji dengan Apple ID gratis, pakai bundle ID sendiri. Jangan pakai id.parkon.user:
+// ID itu bisa terikat ke tim pribadi dan tidak bisa didaftarkan oleh akun perusahaan.
+APP_BUNDLE_ID = id.parkon.user.dev.namaanda
+// Team ID: Xcode > Settings > Accounts, atau kosongkan lalu pilih Team di Xcode.
+DEVELOPMENT_TEAM =
