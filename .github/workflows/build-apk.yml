@@ -9,9 +9,14 @@ on:
       api_base_url:
         description: Alamat backend publik (kosongkan untuk memakai secret API_BASE_URL)
         required: false
+      distribute:
+        description: Kirim ke tester Firebase App Distribution
+        type: boolean
+        default: true
 
 permissions:
   contents: read
+  id-token: write   # token OIDC untuk login ke Google Cloud (Workload Identity Federation)
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -73,10 +78,61 @@ jobs:
             --dart-define=API_BASE_URL="$API_BASE_URL" \
             --dart-define=CS_WHATSAPP="$CS_WHATSAPP"
 
+      # Kirim ke tester lewat Firebase bila secret sudah lengkap dan distribute dicentang.
+      # Cara login sama dengan app jukir: tanpa kunci JSON (Workload Identity Federation).
+      - name: Cek konfigurasi Firebase
+        id: firebase
+        env:
+          DISTRIBUTE: ${{ inputs.distribute }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          WIF_PROVIDER: ${{ secrets.FIREBASE_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EMAIL }}
+        run: |
+          enabled=false
+          if [ "$DISTRIBUTE" != true ]; then
+            echo "Input distribute tidak dicentang, upload dilewati."
+          elif [ -z "$FIREBASE_APP_ID" ] || [ -z "$WIF_PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::warning::Secret Firebase belum lengkap, APK tidak dikirim ke tester."
+          else
+            enabled=true
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+
       # Artifact repo publik bisa diunduh siapa saja yang login ke GitHub, dan alamat backend
-      # tertanam di APK.
+      # tertanam di APK. Karena itu artifact hanya dibuat bila APK tidak dikirim lewat Firebase.
       - uses: actions/upload-artifact@v4
+        if: steps.firebase.outputs.enabled != 'true'
         with:
           name: park-on-user-debug-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
+
+      - uses: google-github-actions/auth@v3
+        if: steps.firebase.outputs.enabled == 'true'
+        with:
+          workload_identity_provider: ${{ secrets.FIREBASE_WIF_PROVIDER }}
+          service_account: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EMAIL }}
+
+      - uses: actions/setup-node@v4
+        if: steps.firebase.outputs.enabled == 'true'
+        with:
+          node-version: '22'
+
+      - name: Upload ke Firebase App Distribution
+        if: steps.firebase.outputs.enabled == 'true'
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS || 'internal' }}
+        run: |
+          notes="$RUNNER_TEMP/release-notes.txt"
+          {
+            echo "Build #${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7}) dari ${GITHUB_REF_NAME}"
+            echo
+            git log -1 --format=%s
+          } > "$notes"
+          # google-github-actions/auth mengisi GOOGLE_APPLICATION_CREDENTIALS.
+          npx --yes firebase-tools@16 appdistribution:distribute \
+            build/app/outputs/flutter-apk/app-debug.apk \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$TESTER_GROUPS" \
+            --release-notes-file "$notes"
