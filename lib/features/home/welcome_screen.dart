@@ -10,7 +10,7 @@ import '../login/login_screen.dart';
 import '../tickets/buy_ticket_screen.dart';
 import '../tickets/tickets_screen.dart';
 
-/// Beranda sebelum masuk. Karcis bisa dibeli tanpa akun; nomor HP baru diminta di "Kendaraan saya".
+/// Beranda sebelum masuk. Karcis bisa dibeli tanpa akun; nomor HP baru diminta di "Sudah terdaftar".
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, this.notice, required this.onLoggedIn});
 
@@ -44,18 +44,18 @@ class WelcomeScreen extends StatelessWidget {
               const Divider(height: 16),
             ],
             Text('Mau parkir?', style: text.headlineSmall),
-            const Text('Pilih yang sesuai dengan Anda.'),
+            const Text('Apakah kendaraan Anda sudah terdaftar di Park-On?'),
             _Choice(
               icon: Icons.confirmation_number_outlined,
-              title: 'Beli karcis harian',
-              text: 'Tanpa daftar. Bayar sekali, berlaku seharian.',
+              title: 'Belum terdaftar',
+              text: 'Beli karcis harian. Bayar sekali, berlaku seharian.',
               primary: true,
               onTap: () => open(const BuyTicketScreen()),
             ),
             _Choice(
               icon: Icons.two_wheeler,
-              title: 'Kendaraan saya',
-              text: 'Saldo, isi saldo, dan QR kendaraan. Masuk dengan nomor HP.',
+              title: 'Sudah terdaftar',
+              text: 'Cek saldo, isi saldo, atau tampilkan QR. Masuk dengan nomor HP.',
               onTap: login,
             ),
             TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),

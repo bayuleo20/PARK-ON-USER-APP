@@ -22,7 +22,8 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Isi saldo dan karcis dibayar dengan QRIS Midtrans atau dummy, mengikuti backend. App harus jalan dengan keduanya.
   Lunas atau tidaknya hanya ditentukan server. Catatan "Uji coba" dihapus saat Park-On menerima uang sungguhan.
 - Layar pertama tidak meminta nomor HP (Bayu, 2026-12-22). Karcis dan bantuan bisa dibuka tanpa masuk; masuk hanya
-  diminta untuk kendaraan. Pengguna yang sudah masuk langsung ke tab Kendaraan.
+  diminta untuk kendaraan terdaftar. Beranda membedakan pengguna dari kendaraannya sudah terdaftar atau belum,
+  bukan dari punya kartu. Pengguna yang sudah masuk langsung ke tab Kendaraan.
 - OTP masih **dummy**.
 
 ## Kode

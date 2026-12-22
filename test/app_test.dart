@@ -23,7 +23,7 @@ void main() {
     final env = TestEnv();
     await env.pumpApp(tester);
     expect(find.byType(TextField), findsNothing);
-    await tap(tester, 'Kendaraan saya');
+    await tap(tester, 'Sudah terdaftar');
     await tester.enterText(find.byType(TextField), '0813 0000 1111');
     await tap(tester, 'Kirim kode');
     expect(find.textContaining('Kodenya 123456'), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
       ..on('GET /v1/public/tickets/quote', (_) => jsonResp(200, {'outcome': 'accepted', 'price': 2000, 'use_date': 'x'}))
       ..on('POST /v1/public/tickets', (_) => jsonResp(200, ticketJson()));
     await env.pumpApp(tester);
-    await tap(tester, 'Beli karcis harian');
+    await tap(tester, 'Belum terdaftar');
     await tap(tester, 'Pasar Kepanjen');
     await tap(tester, 'Motor');
     await tap(tester, 'Hari ini');
@@ -63,7 +63,7 @@ void main() {
   testWidgets('kembali dari layar masuk, lalu buka bantuan', (tester) async {
     final env = TestEnv();
     await env.pumpApp(tester);
-    await tap(tester, 'Kendaraan saya');
+    await tap(tester, 'Sudah terdaftar');
     await tester.enterText(find.byType(TextField), '081300001111');
     await tap(tester, 'Kirim kode');
     await back(tester);
@@ -82,7 +82,7 @@ void main() {
       ..on('POST /v1/user/refresh', (_) => apiError(401, 'unauthorized', 'token ditolak'));
     await env.pumpApp(tester);
     expect(find.text('Sesi berakhir. Silakan masuk lagi.'), findsOneWidget);
-    expect(find.text('Beli karcis harian'), findsOneWidget);
+    expect(find.text('Belum terdaftar'), findsOneWidget);
     await tap(tester, 'Masuk lagi');
     expect(find.text('Nomor HP'), findsOneWidget);
   });
@@ -95,7 +95,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
-    await tap(tester, 'Kendaraan saya');
+    await tap(tester, 'Sudah terdaftar');
     expect(tester.takeException(), isNull);
   });
 
@@ -103,7 +103,7 @@ void main() {
     final env = TestEnv()
       ..on('POST /v1/user/otp/verify', (_) => apiError(401, 'otp_invalid', 'kode salah atau sudah kedaluwarsa'));
     await env.pumpApp(tester);
-    await tap(tester, 'Kendaraan saya');
+    await tap(tester, 'Sudah terdaftar');
     await tester.enterText(find.byType(TextField), '081300001111');
     await tap(tester, 'Kirim kode');
     await tester.enterText(find.byType(TextField), '000000');

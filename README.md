@@ -5,7 +5,7 @@ App untuk petugas parkir ada di repo lain.
 
 ## Yang sudah ada
 
-- Beranda tanpa masuk: beli karcis langsung, atau buka "Kendaraan saya".
+- Beranda tanpa masuk: "Belum terdaftar" untuk beli karcis, "Sudah terdaftar" untuk masuk.
 - Masuk dengan nomor HP dan kode OTP, hanya untuk kendaraan (saldo, isi saldo, QR, kartu).
 - Kendaraan: saldo per plat, tampilkan/ganti/matikan QR kendaraan, isi saldo, blokir kartu hilang.
 - Karcis: beli untuk lokasi dan tanggal tertentu, simpan di HP, tampilkan QR tanpa sinyal.
