@@ -99,6 +99,17 @@ jobs:
           [ -f shorebird.yaml ] || { echo "::error::shorebird.yaml belum ada. Jalankan mode daftar-shorebird dulu."; fail=1; }
           exit $fail
 
+      # Gagal di sini lebih murah daripada APK yang tidak bisa tersambung.
+      - name: Cek backend bisa dihubungi
+        if: inputs.mode == 'shorebird'
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 \
+            -H "X-Parkon-Access: $ACCESS_KEY" "${API_BASE_URL%/}/readyz") || true
+          if [ "$code" != 200 ]; then
+            echo "::error::Backend membalas $code. 403: SERVER_ACCESS_KEY beda dengan aturan Cloudflare. 5xx: tunnel atau laptop server mati."
+            exit 1
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -186,7 +197,8 @@ jobs:
       # Artifact repo publik bisa diunduh siapa saja yang login ke GitHub, dan alamat backend
       # tertanam di APK. Karena itu artifact hanya dibuat bila APK tidak dikirim lewat Firebase.
       - uses: actions/upload-artifact@v4
-        if: steps.firebase.outputs.enabled != 'true'
+        # APK berisi kunci akses server uji, jadi tidak boleh diunggah ke repo publik ini.
+        if: steps.firebase.outputs.enabled != 'true' && env.ACCESS_KEY == ''
         with:
           name: park-on-user-${{ inputs.mode }}-${{ github.sha }}
           path: ${{ env.APK_PATH }}
