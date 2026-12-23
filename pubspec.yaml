@@ -39,6 +39,8 @@ flutter:
   # Logo dan font resmi Park-On (font: lisensi OFL, lihat assets/fonts/OFL-*.txt)
   assets:
     - assets/brand/
+    # Dibaca Shorebird di HP untuk mencari patch
+    - shorebird.yaml
   fonts:
     - family: Inter
       fonts:

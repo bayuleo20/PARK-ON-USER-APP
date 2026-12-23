@@ -1,0 +1,5 @@
+# app_id app ini di Shorebird. Bukan rahasia, dan berbeda dari app Park-On yang lain supaya patch
+# tidak tertukar. Jangan diganti: APK yang sudah terpasang mencari patch dengan app_id ini.
+app_id: bce89e80-2cd3-4e20-bd80-35ba5b94b298
+# Sama dengan FLUTTER_VERSION di .github/workflows.
+flutter_version: 3.50.4

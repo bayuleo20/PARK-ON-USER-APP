@@ -8,10 +8,17 @@ import 'api_exception.dart';
 /// Pemanggil HTTP mentah ke backend. Tidak tahu soal token; itu tugas `AuthService`.
 /// Semua kegagalan diubah menjadi [ApiException] atau [NetworkException].
 class ApiTransport {
-  ApiTransport({required this.baseUrl, http.Client? client, this.timeout = const Duration(seconds: 15)})
-      : _client = client ?? http.Client();
+  ApiTransport({
+    required this.baseUrl,
+    http.Client? client,
+    this.accessKey = '',
+    this.timeout = const Duration(seconds: 15),
+  }) : _client = client ?? http.Client();
 
   final Uri baseUrl;
+
+  /// Kunci untuk Cloudflare di depan server uji, bukan untuk backend.
+  final String accessKey;
   final Duration timeout;
   final http.Client _client;
 
@@ -25,6 +32,8 @@ class ApiTransport {
     final base = baseUrl.path.endsWith('/') ? baseUrl.path.substring(0, baseUrl.path.length - 1) : baseUrl.path;
     final req = http.Request(method, baseUrl.replace(path: '$base$path', queryParameters: query))
       ..headers['Accept'] = 'application/json';
+    // Hanya lewat HTTPS, supaya kunci tidak terbaca di jaringan.
+    if (accessKey.isNotEmpty && baseUrl.scheme == 'https') req.headers['X-Parkon-Access'] = accessKey;
     if (accessToken != null) req.headers['Authorization'] = 'Bearer $accessToken';
     if (body != null) {
       req.headers['Content-Type'] = 'application/json';
@@ -64,6 +73,9 @@ class ApiTransport {
         requestId: decoded['request_id'] as String?,
       );
     }
+    // 403 tanpa `code` bukan dari backend, tetapi dari Cloudflare di depannya. Diperlakukan seperti
+    // tanpa sinyal, supaya kunci idempoten pembayaran yang belum pasti tidak dibuang.
+    if (status == 403) throw const NetworkException('ditolak sebelum sampai ke backend');
     throw ApiException(
       statusCode: status,
       code: 'http_$status',
