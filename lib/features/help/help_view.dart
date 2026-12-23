@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/services.dart';
 import '../../app/widgets.dart';
+import '../../core/app_update.dart';
 
 /// Pertanyaan umum. Isinya mengikuti aturan produk di AGENTS.md; ubah bersama jika aturan berubah.
 const _faq = [
@@ -92,6 +93,7 @@ class HelpView extends StatelessWidget {
             ],
           ),
         ),
+        const Text('Pembaruan app: $appUpdate', textAlign: TextAlign.center),
       ],
     );
   }

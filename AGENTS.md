@@ -62,6 +62,8 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 
 - Patch dikirim lewat workflow Kirim patch, hanya untuk perubahan kode Dart (lihat README). Jangan memakai
   `--allow-native-diffs` atau `--allow-build-flag-diffs`; kalau Shorebird menolak, buat rilis baru.
+- Naikkan `appUpdate` (`lib/core/app_update.dart`) di setiap patch. Ikon Material baru mengubah aset font, jadi
+  butuh rilis baru.
 - `FLUTTER_VERSION` di `build-apk.yml` dan `patch.yml` harus sama. Naik versi Flutter = rilis baru.
 - Patch bisa masuk ke HP yang datanya dibuat versi lama. Aturan migrasi data tetap berlaku.
 
