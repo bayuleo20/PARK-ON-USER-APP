@@ -15,17 +15,27 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 
 ## Aturan produk (Bayu, 2026-12-21)
 
-- Saldo melekat ke **plat**. Kartu dan QR kendaraan memotong saldo plat yang sama.
-- Pengguna tidak bisa mendaftarkan kendaraan atau kartu dari app; itu di petugas atau merchant.
+- Saldo melekat ke **kendaraan + pemakainya** (akun atau kartu), bukan ke plat saja (Bayu, 2026-12-22). Satu plat bisa
+  punya beberapa saldo terpisah. Saldo dipakai bersama hanya lewat undangan; setiap anggota punya QR sendiri.
+- Tanpa akun: cek dan isi saldo dengan menempelkan kartu (NFC), scan QR, atau gambar QR. Plat + 4 karakter terakhir nomor
+  kartu hanya cadangan dan tidak ditampilkan di depan.
+- Dengan akun (email + OTP, nomor HP hanya dicatat): tambah kendaraan sendiri, hubungkan kartu, parkir pakai QR.
+  QR boleh dicetak sendiri. Satu kartu hanya terhubung ke satu akun. Penggabungan saldo selalu minta persetujuan.
+- Kartu RFID baru hanya dari petugas atau merchant.
 - Karcis sekali beli **tidak punya saldo dan tidak bisa diisi**. Plat di karcis tidak bisa diubah setelah dibayar.
 - Petugas tidak menerima tunai. Jangan menulis teks yang menyuruh membayar tunai ke petugas.
 - Isi saldo dan karcis dibayar dengan QRIS Midtrans atau dummy, mengikuti backend. App harus jalan dengan keduanya.
   Lunas atau tidaknya hanya ditentukan server. Catatan "Uji coba" dihapus saat Park-On menerima uang sungguhan.
-- OTP masih **dummy**.
+- Alur sebelum masuk sama dengan web pengguna (Bayu, 2026-12-22): beranda "Saya pengunjung", "Saya punya
+  kartu atau QR", dan "Masuk atau daftar akun". Karcis, cek saldo, dan isi saldo bisa tanpa masuk.
+  Pengguna yang sudah masuk langsung ke tab Kendaraan.
+- OTP lewat email. Selama backend memakai penyedia dummy, kodenya tampil di layar.
 
 ## Kode
 
 - `lib/core`: koneksi API, sesi, penyimpanan aman. `lib/data`: model dan controller. `lib/features`: layar.
+- `lib/device`: NFC (`MainActivity.kt`, `AppDelegate.swift`), kamera, galeri, dan menu bagikan. Layar memakainya lewat
+  `Services`, supaya bisa diuji tanpa perangkat.
 - Flutter 3.50 memisahkan Material: impor `package:material_ui/material_ui.dart`, bukan `flutter/material.dart`.
 - Error API: `{"code","message","request_id"}`. Tampilkan `message`; pakai `code` untuk logika.
 - Refresh token **sekali pakai**, jadi refresh hanya lewat `AuthService` (diserialkan). Jangan menambah jalur lain.
@@ -45,8 +55,15 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Satu pertanyaan per layar untuk alur panjang. Pilihan berupa tombol besar.
 - Plat ditampilkan seperti plat asli dan dikonfirmasi sebelum bayar.
 - Bahasa awam dan sapaan "Anda". "QR plat" ditulis "QR kendaraan". Peringatan wajib checkout memakai `CheckoutNotice`.
-- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) ada di layar "Kelola".
+- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan mengatur anggota ada di layar "Kelola".
 - Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.
+
+## Shorebird
+
+- Patch dikirim lewat workflow Kirim patch, hanya untuk perubahan kode Dart (lihat README). Jangan memakai
+  `--allow-native-diffs` atau `--allow-build-flag-diffs`; kalau Shorebird menolak, buat rilis baru.
+- `FLUTTER_VERSION` di `build-apk.yml` dan `patch.yml` harus sama. Naik versi Flutter = rilis baru.
+- Patch bisa masuk ke HP yang datanya dibuat versi lama. Aturan migrasi data tetap berlaku.
 
 ## Perintah
 

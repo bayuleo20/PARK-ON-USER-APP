@@ -1,4 +1,5 @@
 #include "Generated.xcconfig"
 APP_BUNDLE_ID = id.parkon.user
+APP_ENTITLEMENTS = Runner/Runner.entitlements
 // Pengaturan per laptop, tidak masuk git. Contoh: Local.xcconfig.example
 #include? "Local.xcconfig"

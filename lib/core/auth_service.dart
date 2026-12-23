@@ -36,9 +36,9 @@ class TokenPair {
 
 /// Balasan permintaan OTP. [devCode] hanya ada selama penyedia OTP masih dummy.
 class OtpRequest {
-  const OtpRequest({required this.phone, this.devCode});
+  const OtpRequest({required this.email, this.devCode});
 
-  final String phone;
+  final String email;
   final String? devCode;
 }
 
@@ -83,13 +83,14 @@ class AuthService {
     await _store.delete(_kTokens);
   }
 
-  Future<OtpRequest> requestOtp(String phone) async {
-    final r = await _transport.send('POST', '/v1/user/otp/request', body: {'phone': phone});
-    return OtpRequest(phone: phone, devCode: r?['dev_code'] as String?);
+  Future<OtpRequest> requestOtp(String email) async {
+    final r = await _transport.send('POST', '/v1/user/otp/request', body: {'email': email});
+    return OtpRequest(email: email, devCode: r?['dev_code'] as String?);
   }
 
-  Future<void> verifyOtp({required String phone, required String code}) async {
-    final r = await _transport.send('POST', '/v1/user/otp/verify', body: {'phone': phone, 'code': code});
+  /// [phone] hanya dicatat di akun, tidak dipakai untuk masuk.
+  Future<void> verifyOtp({required String email, required String code, String? phone}) async {
+    final r = await _transport.send('POST', '/v1/user/otp/verify', body: {'email': email, 'code': code, 'phone': ?phone});
     await _save(TokenPair.fromJson(r!));
   }
 

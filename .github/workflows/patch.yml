@@ -1,0 +1,102 @@
+name: Kirim patch
+
+# Perbaikan app pengguna tanpa pasang ulang APK, lewat Shorebird. Hanya untuk perubahan kode Dart.
+# Perubahan native, plugin, aset, atau versi Flutter butuh APK baru (Build APK, mode shorebird);
+# Shorebird menolak patch seperti itu. Satu patch untuk satu versi rilis.
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Versi rilis yang diperbaiki, mis. 0.1.0+80 (lihat ringkasan run Build APK mode shorebird)
+        required: true
+      api_base_url:
+        description: Isi hanya jika diisi juga saat merilis (kosong = secret API_BASE_URL)
+        required: false
+      uji_saja:
+        description: Hanya uji, jangan kirim ke HP
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patch
+  cancel-in-progress: false
+
+env:
+  # Harus sama dengan Flutter yang dipakai saat merilis (build-apk.yml).
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API_BASE_URL: ${{ inputs.api_base_url || secrets.API_BASE_URL }}
+      # Kunci Cloudflare untuk server uji; kosong bila tidak dipakai.
+      ACCESS_KEY: ${{ secrets.SERVER_ACCESS_KEY }}
+      CS_WHATSAPP: ${{ secrets.CS_WHATSAPP }}
+    steps:
+      - name: Cek input
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          UJI_SAJA: ${{ inputs.uji_saja }}
+        run: |
+          if ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]; then
+            echo "::error::release_version harus seperti 0.1.0+80."
+            exit 1
+          fi
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::Isi input api_base_url atau secret API_BASE_URL."
+            exit 1
+          fi
+          if [ "$UJI_SAJA" != true ] && [ "$GITHUB_REF_NAME" != main ] && [[ "$GITHUB_REF_NAME" != hotfix/* ]]; then
+            echo "::error::Patch ke HP hanya boleh dikirim dari main atau hotfix/*. Centang uji_saja untuk branch lain."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # Lint di build release memakai fungsi Java 21 dan gagal dengan JDK 17.
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - uses: shorebirdtech/setup-shorebird@v1
+
+      - name: Patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          UJI_SAJA: ${{ inputs.uji_saja }}
+        run: |
+          args=()
+          if [ "$UJI_SAJA" = true ]; then args+=(--dry-run); fi
+          shorebird patch android \
+            --release-version="$RELEASE_VERSION" \
+            --track=stable \
+            "${args[@]}" \
+            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=ACCESS_KEY="$ACCESS_KEY" \
+            --dart-define=CS_WHATSAPP="$CS_WHATSAPP"
+          if [ "$UJI_SAJA" = true ]; then
+            echo "Patch untuk $RELEASE_VERSION lolos uji, belum dikirim." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Patch untuk $RELEASE_VERSION terkirim. Aktif setelah app ditutup dan dibuka lagi." >> "$GITHUB_STEP_SUMMARY"
+          fi

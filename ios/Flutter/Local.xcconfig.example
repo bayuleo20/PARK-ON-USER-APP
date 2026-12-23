@@ -3,5 +3,7 @@
 // Untuk uji dengan Apple ID gratis, pakai bundle ID sendiri. Jangan pakai id.parkon.user:
 // ID itu bisa terikat ke tim pribadi dan tidak bisa didaftarkan oleh akun perusahaan.
 APP_BUNDLE_ID = id.parkon.user.dev.namaanda
+// Apple ID gratis tidak boleh memakai NFC, jadi entitlement-nya dikosongkan. Baca kartu tidak jalan di build ini.
+APP_ENTITLEMENTS =
 // Team ID: Xcode > Settings > Accounts, atau kosongkan lalu pilih Team di Xcode.
 DEVELOPMENT_TEAM =
