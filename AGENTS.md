@@ -58,6 +58,13 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan mengatur anggota ada di layar "Kelola".
 - Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.
 
+## Shorebird
+
+- Patch dikirim lewat workflow Kirim patch, hanya untuk perubahan kode Dart (lihat README). Jangan memakai
+  `--allow-native-diffs` atau `--allow-build-flag-diffs`; kalau Shorebird menolak, buat rilis baru.
+- `FLUTTER_VERSION` di `build-apk.yml` dan `patch.yml` harus sama. Naik versi Flutter = rilis baru.
+- Patch bisa masuk ke HP yang datanya dibuat versi lama. Aturan migrasi data tetap berlaku.
+
 ## Perintah
 
 ```
