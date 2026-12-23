@@ -103,9 +103,12 @@ jobs:
       - name: Cek backend bisa dihubungi
         if: inputs.mode == 'shorebird'
         run: |
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 \
+          code=$(curl -sS -o /dev/null -D "$RUNNER_TEMP/h" -w '%{http_code}' --max-time 20 --retry 2 \
             -H "X-Parkon-Access: $ACCESS_KEY" "${API_BASE_URL%/}/readyz") || true
           if [ "$code" != 200 ]; then
+            # Header ini berarti yang menahan adalah pemeriksaan bot Cloudflare, bukan aturan kunci.
+            grep -i '^cf-mitigated' "$RUNNER_TEMP/h" || echo "Bukan pemeriksaan bot."
+            echo "Panjang SERVER_ACCESS_KEY: ${#ACCESS_KEY} karakter"
             echo "::error::Backend membalas $code. 403: SERVER_ACCESS_KEY beda dengan aturan Cloudflare. 5xx: tunnel atau laptop server mati."
             exit 1
           fi
