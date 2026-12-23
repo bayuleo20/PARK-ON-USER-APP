@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/welcome_screen.dart';
 import 'services.dart';
+import 'splash.dart';
 import 'theme.dart';
 
 class ParkOnUserApp extends StatefulWidget {
@@ -63,8 +64,9 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
         locale: const Locale('id'),
         supportedLocales: const [Locale('id')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (_, child) => SplashOverlay(ready: _ready, child: child!),
         home: !_ready
-            ? const Scaffold(backgroundColor: ParkOnColors.brand, body: Center(child: ParkOnLogo(height: 32, onDark: true)))
+            ? const Scaffold(backgroundColor: ParkOnColors.brand)
             : _services.auth.isLoggedIn
                 ? const HomeScreen()
                 : WelcomeScreen(notice: _endMessage, onLoggedIn: _onLoggedIn),
