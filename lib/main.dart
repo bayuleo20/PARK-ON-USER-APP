@@ -16,7 +16,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.fromEnvironment();
   final store = PlatformSecureStore();
-  final transport = ApiTransport(baseUrl: config.apiBaseUrl);
+  final transport = ApiTransport(baseUrl: config.apiBaseUrl, accessKey: config.accessKey);
   final auth = AuthService(transport: transport, store: store);
   runApp(Services(
     config: config,

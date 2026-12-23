@@ -71,6 +71,13 @@ Aturan:
 - Satu patch untuk satu versi rilis. APK dari mode `debug` tidak bisa menerima patch.
 - Paket gratis: 5.000 pemasangan patch per bulan, gabungan kedua app.
 
+### Server uji lewat internet
+
+Server uji di laptop kantor bisa dibuka lewat Cloudflare Tunnel tanpa IP publik. Aturan WAF Cloudflare memblokir
+permintaan tanpa header `X-Parkon-Access` yang cocok dengan secret `SERVER_ACCESS_KEY`. App mengirim header itu hanya
+lewat HTTPS. Kunci di dalam APK bisa dibongkar, jadi ini pengaman masa uji, bukan untuk produksi. Mengganti kunci
+berarti membuat rilis Shorebird baru, karena patch harus memakai nilai yang sama dengan rilisnya.
+
 ### Secret GitHub
 
 | Secret | Isi |
@@ -80,6 +87,7 @@ Aturan:
 | `FIREBASE_APP_ID` | App ID Android di Firebase (package `id.parkon.user`) |
 | `FIREBASE_WIF_PROVIDER` | Workload Identity Provider khusus repo ini |
 | `FIREBASE_SERVICE_ACCOUNT_EMAIL` | Service account dengan role Firebase App Distribution Admin |
+| `SERVER_ACCESS_KEY` (opsional) | Kunci akses server uji di Cloudflare |
 | `SHOREBIRD_TOKEN` | API key Shorebird untuk rilis dan patch |
 | `CS_WHATSAPP` (opsional) | Nomor WhatsApp CS |
 

@@ -69,6 +69,8 @@ jobs:
     timeout-minutes: 45
     env:
       API_BASE_URL: ${{ inputs.api_base_url || secrets.API_BASE_URL }}
+      # Kunci Cloudflare untuk server uji; kosong bila tidak dipakai.
+      ACCESS_KEY: ${{ secrets.SERVER_ACCESS_KEY }}
       CS_WHATSAPP: ${{ secrets.CS_WHATSAPP }}
     steps:
       - name: Cek alamat backend
@@ -136,6 +138,7 @@ jobs:
           flutter build apk --debug \
             --build-number=${{ github.run_number }} \
             --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=ACCESS_KEY="$ACCESS_KEY" \
             --dart-define=CS_WHATSAPP="$CS_WHATSAPP"
 
       - uses: shorebirdtech/setup-shorebird@v1
@@ -153,6 +156,7 @@ jobs:
             --target-platform=android-arm,android-arm64 \
             --build-number="$GITHUB_RUN_NUMBER" \
             --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=ACCESS_KEY="$ACCESS_KEY" \
             --dart-define=CS_WHATSAPP="$CS_WHATSAPP"
           version="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)+$GITHUB_RUN_NUMBER"
           echo "APK_PATH=build/app/outputs/flutter-apk/app-release.apk" >> "$GITHUB_ENV"

@@ -34,6 +34,8 @@ jobs:
     timeout-minutes: 45
     env:
       API_BASE_URL: ${{ inputs.api_base_url || secrets.API_BASE_URL }}
+      # Kunci Cloudflare untuk server uji; kosong bila tidak dipakai.
+      ACCESS_KEY: ${{ secrets.SERVER_ACCESS_KEY }}
       CS_WHATSAPP: ${{ secrets.CS_WHATSAPP }}
     steps:
       - name: Cek input
@@ -90,6 +92,7 @@ jobs:
             --track=stable \
             "${args[@]}" \
             --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=ACCESS_KEY="$ACCESS_KEY" \
             --dart-define=CS_WHATSAPP="$CS_WHATSAPP"
           if [ "$UJI_SAJA" = true ]; then
             echo "Patch untuk $RELEASE_VERSION lolos uji, belum dikirim." >> "$GITHUB_STEP_SUMMARY"
