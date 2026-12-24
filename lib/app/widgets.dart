@@ -77,21 +77,19 @@ class LoadError extends StatelessWidget {
       );
 }
 
-/// Peringatan wajib checkout. Aturan: karcis yang belum checkout tidak bisa dipakai di lokasi lain;
+/// Pengingat menunjukkan QR saat keluar, hanya di konfirmasi karcis dan layar QR. Aturan: karcis yang belum checkout tidak bisa dipakai di lokasi lain;
 /// pemilik kartu/QR yang tidak checkout ditagih lagi di lokasi berikutnya.
 class CheckoutNotice extends StatelessWidget {
   const CheckoutNotice.ticket({super.key})
-      : _text = 'Sebelum meninggalkan lokasi, tunjukkan QR karcis lagi ke petugas. Tanpa checkout, karcis '
-            'tidak bisa dipakai lagi di lokasi Park-On lain hari itu.';
+      : _text = 'Jika tidak, karcis tidak bisa dipakai di lokasi lain.';
   const CheckoutNotice.balance({super.key})
-      : _text = 'Sebelum meninggalkan lokasi, tunjukkan QR atau tap kartu lagi di petugas. Tanpa checkout, '
-            'Anda ditagih lagi di lokasi parkir berikutnya.';
+      : _text = 'Jika tidak, Anda ditagih lagi di lokasi berikutnya.';
 
   final String _text;
 
   @override
   Widget build(BuildContext context) =>
-      StatusBanner(tone: Tone.warning, title: 'Wajib checkout saat keluar', text: _text);
+      StatusBanner(tone: Tone.warning, title: 'Tunjukkan QR lagi saat keluar', text: _text);
 }
 
 /// Catatan kecil (14 px).
@@ -116,13 +114,19 @@ class Note extends StatelessWidget {
 
 /// Tombol yang menampilkan putaran dan tidak bisa ditekan lagi selama [busy].
 class BusyButton extends StatelessWidget {
-  const BusyButton({super.key, required this.label, required this.onPressed, this.busy = false, this.icon, this.primary = true});
+  const BusyButton({super.key, required this.label, required this.onPressed, this.busy = false, this.icon, this.trailing, this.primary = true, this.danger = false});
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
   final IconData? icon;
+
+  /// Setelah teks, mis. `QrisMark` di tombol bayar.
+  final Widget? trailing;
   final bool primary;
+
+  /// Teks merah untuk tindakan yang mematikan akses. Hanya untuk tombol bukan [primary].
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
@@ -138,10 +142,16 @@ class BusyButton extends StatelessWidget {
         else if (icon != null)
           Padding(padding: const EdgeInsets.only(right: 10), child: Icon(icon)),
         Flexible(child: Text(label, textAlign: TextAlign.center)),
+        if (trailing != null) Padding(padding: const EdgeInsets.only(left: 10), child: trailing),
       ],
     );
     final action = busy ? null : onPressed;
-    return primary ? FilledButton(onPressed: action, child: child) : OutlinedButton(onPressed: action, child: child);
+    if (primary) return FilledButton(onPressed: action, child: child);
+    return OutlinedButton(
+      style: danger ? OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error) : null,
+      onPressed: action,
+      child: child,
+    );
   }
 }
 
@@ -375,70 +385,19 @@ class _QrModulesPainter extends CustomPainter {
   bool shouldRepaint(_QrModulesPainter old) => old.modules != modules;
 }
 
-/// QR kendaraan dengan kepala biru. QRIS memakai `QrisCard` dan karcis memakai `TicketCard`, supaya ketiganya
-/// tidak tertukar.
-class VehicleQrPanel extends StatelessWidget {
-  const VehicleQrPanel(this.data, {super.key, required this.label});
-
-  final String data;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 320),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-          foregroundDecoration: BoxDecoration(
-            border: Border.all(color: ParkOnColors.brand, width: 3),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                color: ParkOnColors.brand,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 10,
-                  children: [
-                    Icon(Icons.qr_code_2, color: Colors.white),
-                    Flexible(
-                      child: Text(
-                        'QR KENDARAAN',
-                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 12), child: QrImage(data, label: label)),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Text(
-                  'Tunjukkan ke petugas parkir. Ini bukan QRIS untuk membayar.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: ParkOnColors.ink, fontSize: 16, height: 1.35),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
 /// Isi halaman: bisa digulir, lebar dibatasi supaya tetap rapi di tablet.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children, this.onRefresh});
+  const PageBody({super.key, required this.children, this.onRefresh, this.hero});
+
+  /// Selebar layar, menempel di bawah app bar.
+  final Widget? hero;
 
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final list = SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    final content = Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
       child: Center(
         child: ConstrainedBox(
@@ -449,6 +408,12 @@ class PageBody extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final list = SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: hero == null
+          ? content
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hero!, content]),
     );
     return SafeArea(top: false, child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list));
   }

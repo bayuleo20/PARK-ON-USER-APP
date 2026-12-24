@@ -65,8 +65,8 @@ void main() {
     await env.login();
     await env.pumpApp(tester);
     expect(find.text('Sedang parkir'), findsNothing);
-    await tap(tester, 'Tampilkan QR');
-    expect(find.byType(VehicleQrPanel), findsOneWidget);
+    await tap(tester, 'Tampilkan QR kendaraan');
+    expect(find.byType(VehicleQrCard), findsOneWidget);
     await poll(tester);
     expect(find.text('Berhasil masuk'), findsNothing);
 
@@ -80,7 +80,7 @@ void main() {
     await tap(tester, 'Selesai');
     expect(find.text('Sedang parkir'), findsOneWidget);
 
-    await tap(tester, 'Tampilkan QR untuk keluar');
+    await tap(tester, 'QR kendaraan untuk keluar');
     expect(find.text('Sedang parkir'), findsOneWidget);
     expect(find.text('Berhasil masuk'), findsNothing);
     env.now = DateTime(2026, 12, 22, 10, 21);
@@ -90,14 +90,14 @@ void main() {
     expect(find.text('Parkir 1 jam 20 menit'), findsOneWidget);
     await tap(tester, 'Selesai');
     expect(find.text('Sudah keluar'), findsOneWidget);
-    expect(find.text('Tampilkan QR'), findsOneWidget);
+    expect(find.text('Tampilkan QR kendaraan'), findsOneWidget);
   });
 
   testWidgets('sinyal putus tidak dianggap masuk atau keluar', (tester) async {
     final env = TestEnv()..me = meJson([walletJson(session: sessionJson())]);
     await env.login();
     await env.pumpApp(tester);
-    await tap(tester, 'Tampilkan QR untuk keluar');
+    await tap(tester, 'QR kendaraan untuk keluar');
     env.offline = true;
     await poll(tester);
     expect(find.text('Sedang parkir'), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
       ..on('POST /v1/public/tickets/view', (_) => jsonResp(200, ticketViewJson(session: session)));
     await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');
     await env.pumpApp(tester);
-    await tap(tester, 'N 77 CD');
+    await tap(tester, 'Tampilkan QR karcis');
     expect(find.byType(TicketCard), findsOneWidget);
     expect(find.text('Karcis berlaku hari ini'), findsOneWidget);
 
@@ -140,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sedang parkir di Pasar Kepanjen'), findsOneWidget);
 
-    await tap(tester, 'N 77 CD');
+    await tap(tester, 'QR karcis untuk keluar');
     session = sessionJson(ended: true, charged: 0);
     await poll(tester);
     expect(find.text('Berhasil keluar'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
       ..on('POST /v1/public/tickets/view', (_) => jsonResp(200, ticketViewJson()));
     await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');
     await env.pumpApp(tester);
-    await tap(tester, 'N 77 CD');
+    await tap(tester, 'Tampilkan QR karcis');
 
     // Gambar dibuat sekali, di luar waktu tiruan tes.
     await tester.runAsync(() async {
@@ -201,7 +201,6 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    await tap(tester, 'Saya punya kartu atau QR');
     await tap(tester, 'Cek saldo');
     env.qrTools.camera = '00020101021226QRIS';
     await tap(tester, 'Scan QR');
@@ -217,7 +216,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
-    await tap(tester, 'Tampilkan QR');
+    await tap(tester, 'Tampilkan QR kendaraan');
     env.me = meJson([walletJson(session: sessionJson())]);
     await poll(tester);
     expect(find.text('Berhasil masuk'), findsOneWidget);

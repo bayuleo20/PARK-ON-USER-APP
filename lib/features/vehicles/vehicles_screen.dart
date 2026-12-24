@@ -3,8 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parking_status.dart';
+import '../../app/parking_scene.dart';
+import '../../app/qris_card.dart';
 import '../../app/qris_view.dart';
 import '../../app/services.dart';
+import '../../app/theme.dart';
+import '../../app/ticket_card.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
@@ -106,25 +110,52 @@ class _WalletCardState extends State<_WalletCard> {
   Widget build(BuildContext context) {
     final v = widget.wallet;
     final text = Theme.of(context).textTheme;
-    final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return Card(
-      child: Padding(
+    final orders = [for (final o in Services.of(context).account.topupOrders) if (o.body['wallet_id'] == v.id) o];
+    final hasNotice = !v.active ||
+        v.balance == 0 ||
+        orders.isNotEmpty ||
+        ParkingPanel.isRelevant(v.session, Services.of(context).clock());
+    return PerforatedCard(
+      color: Theme.of(context).colorScheme.surface,
+      line: context.tones.outline,
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ParkingScene(
+            radius: PerforatedCard.radius,
+            vehicle: vehicleIcon(v.type),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 96, 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    v.members.length > 1 ? 'Saldo bersama (${v.members.length} orang)' : 'Saldo parkir',
+                    style: const TextStyle(color: ParkOnColors.brandLight, fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      rupiah(v.balance),
+                      style: text.headlineMedium?.copyWith(fontSize: 36, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+            child: Center(child: PlateView(v.plate)),
+          ),
+        ],
+      ),
+      bottom: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Flexible(child: PlateView(v.plate)),
-                const SizedBox(width: 12),
-                Text(v.type?.label ?? '', style: muted),
-              ],
-            ),
-            if (ParkingPanel.isRelevant(v.session, Services.of(context).clock()))
-              Padding(padding: const EdgeInsets.only(top: 16), child: ParkingPanel(v.session!)),
-            const SizedBox(height: 16),
-            Text(v.members.length > 1 ? 'Saldo bersama (${v.members.length} orang)' : 'Saldo parkir', style: muted),
-            Text(rupiah(v.balance), style: text.headlineMedium?.copyWith(fontSize: 36)),
+            if (ParkingPanel.isRelevant(v.session, Services.of(context).clock())) ParkingPanel(v.session!),
             if (!v.active)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -135,8 +166,7 @@ class _WalletCardState extends State<_WalletCard> {
                 padding: EdgeInsets.only(top: 8),
                 child: StatusBanner(tone: Tone.warning, title: 'Saldo kosong. Isi saldo sebelum parkir.'),
               ),
-            for (final o in Services.of(context).account.topupOrders)
-              if (o.body['wallet_id'] == v.id)
+            for (final o in orders)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: PendingPaymentBanner(
@@ -145,13 +175,13 @@ class _WalletCardState extends State<_WalletCard> {
                     onOpen: () => _open(TopupScreen.vehicle(Services.of(context).account, v, order: o)),
                   ),
                 ),
-            const SizedBox(height: 16),
+            if (hasNotice) const SizedBox(height: 16),
             BusyButton(
               label: !v.qrActive
-                  ? 'Buat QR'
+                  ? 'Buat QR kendaraan'
                   : v.session?.isActive ?? false
-                      ? 'Tampilkan QR untuk keluar'
-                      : 'Tampilkan QR',
+                      ? 'QR kendaraan untuk keluar'
+                      : 'Tampilkan QR kendaraan',
               icon: Icons.qr_code_2,
               busy: _creating,
               onPressed: _qr,
@@ -159,7 +189,7 @@ class _WalletCardState extends State<_WalletCard> {
             const SizedBox(height: 10),
             BusyButton(
               label: 'Isi saldo',
-              icon: Icons.add,
+              trailing: const QrisMark(),
               primary: false,
               onPressed: () => _open(TopupScreen.vehicle(Services.of(context).account, v)),
             ),

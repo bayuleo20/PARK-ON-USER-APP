@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/plate_input.dart';
 import '../../app/services.dart';
+import '../../app/qris_card.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
@@ -284,7 +285,7 @@ class _BuyTicketScreenState extends State<BuyTicketScreen> {
 
   List<Widget> _confirmStep() => [
         _title('Periksa plat nomor'),
-        const Text('Pastikan sama persis dengan plat kendaraan Anda. Salah plat, karcis ditolak petugas.'),
+        const Text('Salah plat, karcis ditolak petugas.'),
         Center(child: PlateView(formatPlate(_cleanPlate))),
         Card(
           child: Padding(
@@ -315,7 +316,7 @@ class _BuyTicketScreenState extends State<BuyTicketScreen> {
                 ? 'Tekan bayar lagi. Pembayaran yang sudah masuk tidak akan ditagih dua kali.'
                 : null,
           ),
-        BusyButton(label: 'Plat benar, bayar ${rupiah(_quote!.price!)}', busy: _busy, onPressed: _buy),
+        BusyButton(label: 'Plat benar, bayar ${rupiah(_quote!.price!)}', trailing: const QrisMark(), busy: _busy, onPressed: _buy),
         BusyButton(label: 'Ubah plat', primary: false, onPressed: _busy ? null : _back),
         const Note.trialPayment(),
       ];

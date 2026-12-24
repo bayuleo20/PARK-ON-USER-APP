@@ -8,8 +8,8 @@ import '../../core/app_update.dart';
 /// Pertanyaan umum. Isinya mengikuti aturan produk di AGENTS.md; ubah bersama jika aturan berubah.
 const _faq = [
   (
-    'Kenapa wajib checkout (menunjukkan QR lagi) saat keluar?',
-    'Supaya parkir Anda tercatat selesai. Tanpa checkout, pemilik kartu atau QR kendaraan ditagih lagi di lokasi '
+    'Kenapa harus menunjukkan QR lagi saat keluar?',
+    'Supaya parkir Anda tercatat selesai. Jika tidak, pemilik kartu atau QR kendaraan ditagih lagi di lokasi '
         'parkir berikutnya, dan karcis tidak bisa dipakai di lokasi lain.',
   ),
   (
@@ -88,7 +88,7 @@ class HelpView extends StatelessWidget {
             },
           )
         else
-          const Text('Ada kendala? Sementara ini, tanyakan langsung ke petugas parkir Park-On di lokasi.'),
+          const Text('Ada kendala? Tanyakan ke petugas parkir di lokasi.'),
         Card(
           child: Column(
             children: [

@@ -150,7 +150,6 @@ class _CardBalanceScreenState extends State<CardBalanceScreen> {
             _Balance(_balance, onTopup: () => unawaited(_topup())),
             if (_error != null)
               StatusBanner(tone: Tone.warning, title: 'Saldo belum bisa diperbarui', text: _error!.userMessage),
-            const CheckoutNotice.balance(),
           ],
         ),
       );

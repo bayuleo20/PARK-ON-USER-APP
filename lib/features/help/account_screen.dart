@@ -27,39 +27,37 @@ class AccountTab extends StatelessWidget {
     return PageBody(
       children: [
         Text('Akun', style: text.headlineSmall),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                ListenableBuilder(
-                  listenable: services.account,
-                  builder: (context, _) {
-                    final me = services.account.account;
-                    return Text(
-                      'Email: ${me?.email ?? '-'}\nNomor HP: ${formatPhone(me?.phone ?? 'belum diisi')}',
-                      style: const TextStyle(fontSize: 18),
-                    );
-                  },
-                ),
-                BusyButton(
-                  label: 'Ubah nomor HP',
-                  icon: Icons.edit_outlined,
-                  primary: false,
-                  onPressed: () =>
-                      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PhoneScreen())),
-                ),
-                BusyButton(
-                  label: 'Keluar dari akun',
-                  icon: Icons.logout,
-                  primary: false,
-                  onPressed: () => _logout(context),
-                ),
-              ],
-            ),
-          ),
+        ListenableBuilder(
+          listenable: services.account,
+          builder: (context, _) {
+            final me = services.account.account;
+            return Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: const Text('Email'),
+                    subtitle: Text(me?.email ?? '-'),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Nomor HP'),
+                    subtitle: Text(formatPhone(me?.phone ?? 'belum diisi')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PhoneScreen())),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
+                    title: const Text('Keluar dari akun'),
+                    onTap: () => _logout(context),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
         Text('Bantuan', style: text.titleMedium),
         const HelpView(),

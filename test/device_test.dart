@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:park_on_user/device/card_reader.dart';
-import 'package:park_on_user/device/qr_tools.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,10 +14,5 @@ void main() {
     expect((CardEvent.parse({'status': 'off'})! as CardStatus).status, NfcStatus.off);
     expect((CardEvent.parse({'status': 'baru'})! as CardStatus).status, NfcStatus.unsupported);
     expect(CardEvent.parse('x'), isNull);
-  });
-
-  testWidgets('gambar QR untuk dicetak berupa PNG', (tester) async {
-    final png = await tester.runAsync(() => renderQrCard(qr: 'PV1.contoh', plate: 'N 1234 AB'));
-    expect(png!.take(4), [0x89, 0x50, 0x4E, 0x47]);
   });
 }

@@ -133,9 +133,6 @@ class FakeQrTools implements QrTools {
   @override
   Future<String?> fromGallery() async => gallery ?? (throw const QrToolsFailure('Tidak ada QR yang terbaca.'));
 
-  @override
-  Future<void> shareQr({required String qr, required String plate}) async => shared.add('$plate|$qr');
-
   Uint8List? image;
 
   @override

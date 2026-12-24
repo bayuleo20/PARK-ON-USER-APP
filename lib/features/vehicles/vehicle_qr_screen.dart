@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/image_actions.dart';
 import '../../app/parking_result.dart';
 import '../../app/parking_status.dart';
 import '../../app/services.dart';
+import '../../app/ticket_card.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../data/models.dart';
@@ -29,6 +31,7 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
   final _watch = ParkingWatch();
   late final ParkingPoller _poller;
   ParkingEvent? _event;
+  final _card = GlobalKey();
 
   @override
   void initState() {
@@ -67,14 +70,6 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
     }
   }
 
-  Future<void> _share(String qr) async {
-    try {
-      await Services.of(context).qrTools.shareQr(qr: qr, plate: widget.wallet.plate);
-    } on ApiFailure catch (e) {
-      if (mounted) showMessage(context, e.userMessage);
-    }
-  }
-
   void _retry() {
     setState(() => _error = null);
     unawaited(_load());
@@ -100,6 +95,8 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('QR kendaraan')),
+      bottomNavigationBar:
+          qr == null || _inactive ? null : ImageActionBar(source: _card, name: 'QR kendaraan Park-On ${wallet.plate}'),
       body: PageBody(
         children: [
           if (_inactive)
@@ -110,24 +107,19 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
             )
           else if (qr != null) ...[
             if (session != null && session.isActive) ParkingPanel(session),
-            VehicleQrPanel(qr, label: 'QR kendaraan ${widget.wallet.plate}'),
-            Center(child: PlateView(widget.wallet.plate)),
+            RepaintBoundary(
+              key: _card,
+              child: VehicleQrCard(qr: qr, plate: wallet.plate, type: wallet.type),
+            ),
             if (error != null)
               const StatusBanner(
                 tone: Tone.info,
                 title: 'Sinyal sedang lemah',
                 text: 'QR tetap bisa ditunjukkan ke petugas.',
               ),
-            BusyButton(
-              label: 'Simpan atau bagikan QR',
-              icon: Icons.ios_share,
-              primary: false,
-              onPressed: () => _share(qr),
-            ),
             const CheckoutNotice.balance(),
             const Note(
-              'Gambar QR boleh dicetak dan dibawa. Siapa pun yang memegangnya bisa parkir dengan saldo ini, '
-              'jadi berikan hanya ke orang yang Anda percaya.',
+              'Siapa pun yang memegang QR ini bisa parkir dengan saldo Anda.',
               center: true,
             ),
           ] else if (error != null)

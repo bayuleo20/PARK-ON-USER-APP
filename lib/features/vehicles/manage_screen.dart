@@ -121,22 +121,19 @@ class _ManageScreenState extends State<ManageScreen> {
               Text('QR Anda: ${v.qrActive ? 'aktif' : 'mati'}', style: title),
               if (v.qrActive) ...[
                 BusyButton(label: 'Ganti QR', primary: false, onPressed: _busy ? null : _replaceQr),
-                BusyButton(label: 'Matikan QR', primary: false, onPressed: _busy ? null : _revokeQr),
+                BusyButton(label: 'Matikan QR', primary: false, danger: true, onPressed: _busy ? null : _revokeQr),
               ] else
                 const Text('Untuk parkir tanpa kartu, tekan Buat QR di daftar kendaraan.'),
               const Divider(height: 24),
               Text('Kartu (${v.activeCards} dari ${v.maxCards} aktif)', style: title),
-              Text(
-                v.cards.isEmpty
-                    ? 'Belum ada kartu. Punya kartu untuk plat ini? Hubungkan dari menu Tambah kendaraan atau kartu.'
-                    : v.isOwner
-                        ? 'Kartu hilang? Tekan Blokir supaya tidak bisa dipakai orang lain.'
-                        : 'Kartu hilang? Minta pemilik saldo memblokirnya.',
-              ),
+              if (v.cards.isEmpty)
+                const Text('Belum ada kartu. Hubungkan dari menu Tambah kendaraan atau kartu.')
+              else if (!v.isOwner)
+                const Text('Kartu hilang? Minta pemilik saldo memblokirnya.'),
               for (final c in v.cards) _CardTile(c, canBlock: v.isOwner, onBlock: _busy ? null : () => _block(c)),
               const Divider(height: 24),
               Text('Pemakai saldo (${v.members.length} dari ${v.maxMembers})', style: title),
-              const Text('Semua orang di daftar ini parkir memakai saldo yang sama, dengan QR masing-masing.'),
+              const Text('Satu saldo, QR masing-masing.'),
               for (final m in v.members)
                 _MemberTile(m, onRemove: v.isOwner && !m.isYou && !_busy ? () => _remove(m) : null),
               if (v.isOwner && v.members.length < v.maxMembers)

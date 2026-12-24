@@ -122,6 +122,17 @@ class _TrianglePainter extends CustomPainter {
   bool shouldRepaint(_TrianglePainter old) => false;
 }
 
+/// Logo QRIS di pil putih untuk tombol yang berujung membayar. Ikon QR biasa (`qr_code_2`) hanya untuk QR parkir.
+class QrisMark extends StatelessWidget {
+  const QrisMark({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+        child: const Padding(padding: EdgeInsets.fromLTRB(7, 5, 7, 4), child: QrisLogo(height: 16)),
+      );
+}
+
 /// Logo QRIS hitam, digambar dari bentuknya supaya tajam dan tidak menambah aset.
 class QrisLogo extends StatelessWidget {
   const QrisLogo({super.key, required this.height});
