@@ -26,8 +26,8 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Petugas tidak menerima tunai. Jangan menulis teks yang menyuruh membayar tunai ke petugas.
 - Isi saldo dan karcis dibayar dengan QRIS Midtrans atau dummy, mengikuti backend. App harus jalan dengan keduanya.
   Lunas atau tidaknya hanya ditentukan server. Catatan "Uji coba" dihapus saat Park-On menerima uang sungguhan.
-- Alur sebelum masuk sama dengan web pengguna (Bayu, 2026-12-22): beranda "Saya pengunjung", "Saya punya
-  kartu atau QR", dan "Masuk atau daftar akun". Karcis, cek saldo, dan isi saldo bisa tanpa masuk.
+- Beranda sebelum masuk (Bayu, 2026-12-24): gambar parkir dengan tombol "Beli karcis", lalu "Cek saldo", "Isi saldo", dan
+  "Masuk atau daftar". Karcis, cek saldo, dan isi saldo bisa tanpa masuk.
   Pengguna yang sudah masuk langsung ke tab Kendaraan.
 - OTP lewat email. Selama backend memakai penyedia dummy, kodenya tampil di layar.
 
@@ -69,7 +69,10 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Selama layar QR terbuka, `ParkingPoller` mengecek server tiap 5 detik. Hasil penuh layar (`ParkingResultPage`) hanya
   muncul untuk perubahan setelah jawaban pertama (`ParkingWatch`). Data dari `last_session` di API.
 - Tiga bentuk QR yang tidak boleh disamakan: QRIS memakai `QrisCard` (tampilan standar ASPI, tanpa logo Park-On di
-  dalamnya; nama merchant dan NMID dibaca dari isi QRIS), karcis memakai `TicketCard`, kendaraan `VehicleQrPanel`.
+  dalamnya; nama merchant dan NMID dibaca dari isi QRIS), karcis memakai `TicketCard`, kendaraan `VehicleQrCard`.
+- Semua yang berurusan dengan parkir (karcis, QR kendaraan, saldo, beli karcis) memakai gambar parkir `ParkingScene`. Layar
+  QRIS tidak. Tombol yang berujung membayar memakai logo `QrisMark`; ikon `qr_code_2` hanya untuk QR parkir. Tulis
+  "QR karcis" atau "QR kendaraan", jangan "QR" saja (Bayu, 2026-12-24).
 - Layar QR harus ringan di HP lama. QR hanya lewat `QrImage` (dihitung sekali per isi; jangan `QrImageView`), dan karcis
   tanpa clip bentuk bebas atau bayangan kabur. Unduh dan Bagikan gambar memakai
   `ImageActionBar`: dua tombol berdampingan di bawah layar (Bayu, 2026-12-24).

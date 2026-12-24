@@ -112,6 +112,8 @@ ThemeData buildParkOnTheme({Brightness brightness = Brightness.light}) {
           onPrimary: ParkOnColors.brandDark,
           primaryContainer: const Color(0xFF1B2D4A),
           onPrimaryContainer: const Color(0xFFD6E4FA),
+          secondaryContainer: const Color(0xFF1B2D4A),
+          onSecondaryContainer: const Color(0xFFD6E4FA),
           tertiary: ParkOnColors.accent,
           onTertiary: ParkOnColors.ink,
           tertiaryContainer: const Color(0xFF332611),
@@ -129,6 +131,8 @@ ThemeData buildParkOnTheme({Brightness brightness = Brightness.light}) {
           onPrimary: Colors.white,
           primaryContainer: const Color(0xFFDCE6F5),
           onPrimaryContainer: ParkOnColors.brandDark,
+          secondaryContainer: const Color(0xFFDCE6F5),
+          onSecondaryContainer: ParkOnColors.brandDark,
           tertiary: ParkOnColors.accent,
           onTertiary: ParkOnColors.ink,
           tertiaryContainer: ParkOnColors.accentSoft,
@@ -175,7 +179,7 @@ ThemeData buildParkOnTheme({Brightness brightness = Brightness.light}) {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: dark ? const Color(0xFF141517) : null,
+      backgroundColor: dark ? const Color(0xFF141517) : Colors.white,
       indicatorColor: dark ? ParkOnColors.brand : null,
       iconTheme: dark
           ? WidgetStateProperty.resolveWith(

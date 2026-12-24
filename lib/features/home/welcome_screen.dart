@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/qris_card.dart';
 import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
-import '../card/card_menu_screen.dart';
+import '../../core/format.dart';
+import '../card/card_lookup_screen.dart';
+import '../card/pending_card_topups.dart';
 import '../help/help_view.dart';
 import '../login/login_screen.dart';
 import '../tickets/buy_ticket_screen.dart';
@@ -22,7 +25,7 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Services(:tickets, :cards) = Services.of(context);
-    final text = Theme.of(context).textTheme;
+    final ThemeData(textTheme: text, colorScheme: scheme) = Theme.of(context);
     void open(Widget page) => unawaited(Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page)));
     void login() => open(LoginScreen(onLoggedIn: onLoggedIn));
 
@@ -30,46 +33,96 @@ class WelcomeScreen extends StatelessWidget {
       appBar: AppBar(title: const ParkOnLogo(onDark: true)),
       body: ListenableBuilder(
         listenable: Listenable.merge([tickets, cards]),
-        builder: (context, _) => PageBody(
-          children: [
-            if (notice != null)
-              StatusBanner(
-                tone: Tone.info,
-                title: notice!,
-                action: TextButton(onPressed: login, child: const Text('Masuk lagi')),
+        builder: (context, _) {
+          final now = Services.of(context).clock();
+          final today = [for (final t in tickets.upcoming) if (daysBetween(t.useDate, now) == 0) t];
+          return PageBody(
+            hero: today.isEmpty ? BuyTicketHero(title: 'Mau parkir?', onTap: () => open(const BuyTicketScreen())) : null,
+            children: [
+              if (notice != null)
+                StatusBanner(
+                  tone: Tone.info,
+                  title: notice!,
+                  action: TextButton(onPressed: login, child: const Text('Masuk lagi')),
+                ),
+              if (cards.orders.isNotEmpty) PendingCardTopups(cards),
+              if (tickets.upcoming.isNotEmpty || tickets.orders.isNotEmpty) ...[
+                if (tickets.orders.isNotEmpty) PendingTickets(tickets.orders),
+                for (final t in today) TodayTicketCard(t),
+                for (final t in tickets.upcoming)
+                  if (!today.contains(t)) TicketTile(t),
+              ],
+              if (today.isNotEmpty)
+                BusyButton(
+                  label: 'Beli karcis lagi',
+                  icon: Icons.add,
+                  primary: false,
+                  onPressed: () => open(const BuyTicketScreen()),
+                ),
+              Text('Punya kartu atau QR kendaraan?', style: text.titleMedium),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: _Tile(
+                        title: 'Cek saldo',
+                        mark: Icon(Icons.account_balance_wallet_outlined, size: 32, color: scheme.primary),
+                        onTap: () => open(const CardLookupScreen()),
+                      ),
+                    ),
+                    Expanded(
+                      child: _Tile(
+                        title: 'Isi saldo',
+                        mark: const QrisMark(),
+                        onTap: () => open(const CardLookupScreen(topup: true)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            if (cards.orders.isNotEmpty) PendingCardTopups(cards),
-            if (tickets.upcoming.isNotEmpty || tickets.orders.isNotEmpty) ...[
-              Text('Karcis di HP ini', style: text.titleMedium),
-              if (tickets.orders.isNotEmpty) PendingTickets(tickets.orders),
-              for (final t in tickets.upcoming) TicketTile(t),
-              const Divider(height: 16),
+              ChoiceCard(
+                icon: Icons.person_outline,
+                title: 'Masuk atau daftar',
+                text: 'Parkir pakai QR di HP, tanpa kartu.',
+                onTap: login,
+              ),
+              TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),
             ],
-            Text('Mau parkir?', style: text.headlineSmall),
-            const Text('Pilih yang sesuai dengan Anda.'),
-            ChoiceCard(
-              icon: Icons.confirmation_number_outlined,
-              title: 'Saya pengunjung',
-              text: 'Beli karcis harian untuk lokasi parkir Park-On. Bayar sekali, berlaku seharian.',
-              primary: true,
-              onTap: () => open(const BuyTicketScreen()),
-            ),
-            ChoiceCard(
-              icon: Icons.credit_card,
-              title: 'Saya punya kartu atau QR',
-              text: 'Cek saldo dan isi saldo tanpa akun.',
-              onTap: () => open(const CardMenuScreen()),
-            ),
-            ChoiceCard(
-              icon: Icons.person_outline,
-              title: 'Masuk atau daftar akun',
-              text: 'Tambah kendaraan sendiri dan parkir pakai QR di HP, tanpa kartu.',
-              onTap: login,
-            ),
-            TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
+}
+
+/// Pilihan kecil berdampingan.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.title, required this.mark, required this.onTap});
+
+  final String title;
+  final Widget mark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Card(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 14,
+                children: [
+                  SizedBox(height: 32, child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: mark)),
+                  Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }

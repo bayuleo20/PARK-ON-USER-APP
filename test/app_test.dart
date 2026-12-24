@@ -24,7 +24,7 @@ void main() {
   }
 
   Future<void> openLogin(WidgetTester tester) async {
-    await tap(tester, 'Masuk atau daftar akun');
+    await tap(tester, 'Masuk atau daftar');
   }
 
   Future<void> fillCard(WidgetTester tester) async {
@@ -59,7 +59,7 @@ void main() {
       ..on('GET /v1/public/tickets/quote', (_) => jsonResp(200, {'outcome': 'accepted', 'price': 2000, 'use_date': 'x'}))
       ..on('POST /v1/public/tickets', (_) => jsonResp(200, ticketJson()));
     await env.pumpApp(tester);
-    await tap(tester, 'Saya pengunjung');
+    await tap(tester, 'Beli karcis');
     await tap(tester, 'Pasar Kepanjen');
     await tap(tester, 'Motor');
     await tap(tester, 'Hari ini');
@@ -80,7 +80,7 @@ void main() {
     expect((jsonDecode(bought.body) as Map)['plate'], 'N 77 CD');
     expect(find.byType(QrImage), findsOneWidget);
     await back(tester);
-    expect(find.text('Karcis di HP ini'), findsOneWidget);
+    expect(find.text('Tampilkan QR karcis'), findsOneWidget);
     expect(find.text('N 77 CD'), findsOneWidget);
     expect(env.calls.where((c) => c.url.path.startsWith('/v1/user')), isEmpty);
   });
@@ -107,7 +107,7 @@ void main() {
       ..on('POST /v1/user/refresh', (_) => apiError(401, 'unauthorized', 'token ditolak'));
     await env.pumpApp(tester);
     expect(find.text('Sesi berakhir. Silakan masuk lagi.'), findsOneWidget);
-    expect(find.text('Saya pengunjung'), findsOneWidget);
+    expect(find.text('Mau parkir?'), findsOneWidget);
     await tap(tester, 'Masuk lagi');
     expect(find.text('Email'), findsOneWidget);
   });
@@ -120,7 +120,6 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
-    await tap(tester, 'Saya punya kartu atau QR');
     await tap(tester, 'Cek saldo');
     expect(tester.takeException(), isNull);
     await tap(tester, 'Kartu tidak terbaca? Ketik nomor kartu');
@@ -128,8 +127,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await back(tester);
     await back(tester);
-    await back(tester);
-    await tap(tester, 'Masuk atau daftar akun');
+    await tap(tester, 'Masuk atau daftar');
     expect(tester.takeException(), isNull);
   });
 
@@ -144,7 +142,6 @@ void main() {
         return jsonResp(200, topupJson('paid', balance: balance));
       });
     await env.pumpApp(tester);
-    await tap(tester, 'Saya punya kartu atau QR');
     await tap(tester, 'Cek saldo');
     expect(find.text('Tempelkan kartu Park-On'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
@@ -171,7 +168,6 @@ void main() {
   testWidgets('tanpa masuk: QR dari kamera atau galeri, QR lain ditolak', (tester) async {
     final env = TestEnv()..on('POST /v1/public/balance', (_) => jsonResp(200, balanceJson(50000)));
     await env.pumpApp(tester);
-    await tap(tester, 'Saya punya kartu atau QR');
     await tap(tester, 'Cek saldo');
     env.qrTools.camera = 'https://contoh.id/karcis#PO1.abc';
     await tap(tester, 'Scan QR');
@@ -189,7 +185,6 @@ void main() {
     final env = TestEnv();
     env.cardReader.status = 'off';
     await env.pumpApp(tester);
-    await tap(tester, 'Saya punya kartu atau QR');
     await tap(tester, 'Cek saldo');
     await tap(tester, 'Nyalakan NFC');
     expect(env.cardReader.settingsOpened, 1);
@@ -207,7 +202,6 @@ void main() {
     final env = TestEnv()
       ..on('POST /v1/public/balance', (_) => apiError(404, 'vehicle_not_found', 'plat atau nomor kartu tidak cocok'));
     await env.pumpApp(tester);
-    await tap(tester, 'Saya punya kartu atau QR');
     await tap(tester, 'Isi saldo');
     await fillCard(tester);
     await tap(tester, 'Lanjut');
@@ -333,9 +327,16 @@ void main() {
     final env = TestEnv();
     await env.login();
     await env.pumpApp(tester);
-    await tap(tester, 'Tampilkan QR');
-    await tap(tester, 'Simpan atau bagikan QR');
-    expect(env.qrTools.shared.single, 'N 1234 AB|PV1.lama');
+    await tap(tester, 'Tampilkan QR kendaraan');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Bagikan'));
+      for (var i = 0; i < 100 && env.qrTools.shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(env.qrTools.shared.single, 'QR kendaraan Park-On N 1234 AB');
+    expect(env.qrTools.image!.take(4), [0x89, 0x50, 0x4E, 0x47]);
   });
 
   testWidgets('tanpa masuk: isi saldo QRIS bisa dilanjutkan setelah app ditutup', (tester) async {
@@ -374,11 +375,11 @@ void main() {
     final env = TestEnv();
     await env.login();
     await env.pumpApp(tester);
-    await tap(tester, 'Tampilkan QR');
+    await tap(tester, 'Tampilkan QR kendaraan');
     expect(find.byType(QrImage), findsOneWidget);
     await back(tester);
     env.offline = true;
-    await tap(tester, 'Tampilkan QR');
+    await tap(tester, 'Tampilkan QR kendaraan');
     expect(find.byType(QrImage), findsOneWidget);
     expect(find.text('Sinyal sedang lemah'), findsOneWidget);
   });
@@ -491,7 +492,7 @@ void main() {
     await tap(tester, 'Akun');
     await tap(tester, 'Keluar dari akun');
     await tap(tester, 'Keluar');
-    expect(find.text('Karcis di HP ini'), findsOneWidget);
+    expect(find.text('Tampilkan QR karcis'), findsOneWidget);
     expect(find.text('N 77 CD'), findsOneWidget);
     expect(env.store.values.keys, ['tickets']);
   });

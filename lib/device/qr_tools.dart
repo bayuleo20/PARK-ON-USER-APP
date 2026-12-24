@@ -6,7 +6,6 @@ import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/api_exception.dart';
@@ -25,9 +24,6 @@ abstract interface class QrTools {
 
   /// Isi QR dari gambar di galeri, atau null jika dibatalkan.
   Future<String?> fromGallery();
-
-  /// Bagikan [qr] sebagai gambar yang bisa disimpan atau dicetak.
-  Future<void> shareQr({required String qr, required String plate});
 
   /// Bagikan gambar PNG yang sudah jadi, mis. karcis. [name] tanpa akhiran.
   Future<void> shareImage({required Uint8List png, required String name});
@@ -58,17 +54,6 @@ class PlatformQrTools implements QrTools {
     }
     return _firstText(found) ??
         (throw const QrToolsFailure('Tidak ada QR yang terbaca di gambar ini. Pilih gambar yang lebih jelas.'));
-  }
-
-  @override
-  Future<void> shareQr({required String qr, required String plate}) async {
-    final Uint8List png;
-    try {
-      png = await renderQrCard(qr: qr, plate: plate);
-    } on Exception {
-      throw const QrToolsFailure('QR tidak bisa dibagikan dari HP ini.');
-    }
-    await shareImage(png: png, name: 'QR Park-On $plate');
   }
 
   @override
@@ -114,42 +99,6 @@ String? _firstText(BarcodeCapture? capture) {
     if (b.rawValue case final String v when v.isNotEmpty) return v;
   }
   return null;
-}
-
-/// Gambar PNG siap cetak: QR, plat, dan catatan untuk pemegangnya.
-Future<Uint8List> renderQrCard({required String qr, required String plate}) async {
-  const width = 1000.0, height = 1280.0, margin = 100.0, side = width - 2 * margin;
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)..drawColor(Colors.white, BlendMode.src);
-
-  void text(String s, double top, double size, FontWeight weight) {
-    final p = TextPainter(
-      text: TextSpan(
-        text: s,
-        style: TextStyle(color: Colors.black, fontSize: size, fontWeight: weight, fontFamily: 'PlusJakartaSans'),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout(minWidth: side, maxWidth: side);
-    p.paint(canvas, Offset(margin, top));
-    p.dispose();
-  }
-
-  canvas
-    ..save()
-    ..translate(margin, margin);
-  QrPainter(data: qr, version: QrVersions.auto, errorCorrectionLevel: QrErrorCorrectLevel.M)
-      .paint(canvas, const Size(side, side));
-  canvas.restore();
-  text(plate, 940, 96, FontWeight.w700);
-  text('QR kendaraan Park-On. Tunjukkan ke petugas saat masuk dan keluar.', 1090, 36, FontWeight.w600);
-
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width.toInt(), height.toInt());
-  picture.dispose();
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  return data!.buffer.asUint8List();
 }
 
 /// Gambar PNG dari bagian layar yang dibungkus [RepaintBoundary], dengan latar [background] di sekelilingnya.

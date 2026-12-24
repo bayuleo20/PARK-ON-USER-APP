@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/qris_card.dart';
 import '../../app/qris_view.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
@@ -181,6 +182,7 @@ class _TopupScreenState extends State<TopupScreen> {
           ),
         BusyButton(
           label: _valid ? 'Bayar ${rupiah(_amount!)}' : 'Bayar',
+          trailing: const QrisMark(),
           busy: _busy,
           onPressed: _valid ? _pay : null,
         ),

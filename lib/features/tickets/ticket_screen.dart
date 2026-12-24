@@ -160,9 +160,7 @@ class _TicketScreenState extends State<TicketScreen> {
           if (status.tone != Tone.error) const CheckoutNotice.ticket(),
           BusyButton(label: 'Perbarui status', icon: Icons.refresh, primary: false, busy: _loading, onPressed: _load),
           const Note(
-            'Karcis hanya berlaku untuk plat di atas dan tidak bisa diterbitkan ulang. Unduh gambarnya ke Galeri '
-            'sebagai cadangan, karena karcis di app hilang jika app dihapus. Bagikan hanya ke orang yang membawa '
-            'kendaraan ini.',
+            'Karcis tidak bisa diterbitkan ulang. Unduh gambarnya sebagai cadangan.',
             center: true,
           ),
         ],

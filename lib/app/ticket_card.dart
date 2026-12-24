@@ -1,16 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import 'parking_scene.dart';
 import 'theme.dart';
 import 'widgets.dart';
-
-IconData vehicleIcon(VehicleType? type) => switch (type) {
-      VehicleType.mobil => Icons.directions_car,
-      VehicleType.trukBus => Icons.directions_bus,
-      _ => Icons.two_wheeler,
-    };
 
 /// Karcis bergambar seperti karcis kertas: kepala biru, garis sobek, lalu QR untuk petugas. Warnanya sama
 /// di mode gelap supaya QR bisa dipindai dan karcis mudah dikenali petugas.
@@ -42,7 +35,7 @@ class TicketCard extends StatelessWidget {
             top: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _header(context),
+                ParkingHeader(title: 'Karcis parkir', subtitle: [?type?.label, 'Harian'].join(' · '), type: type),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                   child: Column(
@@ -63,59 +56,8 @@ class TicketCard extends StatelessWidget {
                 ),
               ],
             ),
-            bottom: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Column(
-                spacing: 14,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 250),
-                    child: QrImage(qr, label: 'QR karcis $plate'),
-                  ),
-                  const Text(
-                    'Tunjukkan ke petugas parkir saat masuk dan keluar. Ini bukan QRIS untuk membayar.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: ParkOnColors.ink, fontSize: 16, height: 1.35),
-                  ),
-                ],
-              ),
-            ),
+            bottom: ParkingQr(qr, label: 'QR karcis $plate'),
           ),
-        ),
-      );
-
-  Widget _header(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: ParkOnColors.brand,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(PerforatedCard.radius)),
-        ),
-        child: Stack(
-          children: [
-            const Positioned.fill(child: CustomPaint(painter: _ParkingLotPainter())),
-            Positioned(
-              right: 14,
-              bottom: 13,
-              child: Icon(vehicleIcon(type), size: 60, color: Colors.white),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 96, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  const ParkOnLogo(onDark: true, height: 16),
-                  Text(
-                    'Karcis parkir',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, height: 1.15),
-                  ),
-                  Text(
-                    [?type?.label, 'Harian'].join(' · '),
-                    style: const TextStyle(color: ParkOnColors.brandLight, fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       );
 
@@ -126,35 +68,56 @@ class TicketCard extends StatelessWidget {
       );
 }
 
-/// Matahari oranye, gedung, dan jalan di kepala karcis.
-class _ParkingLotPainter extends CustomPainter {
-  const _ParkingLotPainter();
+/// QR kendaraan, sekeluarga dengan [TicketCard]. Kepala bergambar menandai QR untuk petugas parkir; QRIS untuk
+/// membayar selalu memakai `QrisCard` yang putih dengan segitiga merah.
+class VehicleQrCard extends StatelessWidget {
+  const VehicleQrCard({super.key, required this.qr, required this.plate, this.type});
+
+  final String qr;
+  final String plate;
+  final VehicleType? type;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final Size(width: w, height: h) = size;
-    final ground = h - 16;
-    canvas.drawCircle(Offset(w - 46, 34), 20, Paint()..color = ParkOnColors.accent);
-    final building = Paint()..color = Colors.white.withValues(alpha: .10);
-    for (final (right, width, height) in const [(150.0, 34.0, 44.0), (112.0, 40.0, 70.0), (66.0, 30.0, 52.0), (30.0, 40.0, 82.0)]) {
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTRB(w - right, ground - height, math.min(w, w - right + width), ground),
-          topLeft: const Radius.circular(4),
-          topRight: const Radius.circular(4),
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: PerforatedCard(
+            color: Colors.white,
+            top: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ParkingHeader(title: 'QR kendaraan', subtitle: [?type?.label, 'Potong saldo'].join(' · '), type: type),
+                Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 18), child: Center(child: PlateView(plate))),
+              ],
+            ),
+            bottom: ParkingQr(qr, label: 'QR kendaraan $plate'),
+          ),
         ),
-        building,
       );
-    }
-    canvas.drawRect(Rect.fromLTRB(0, ground, w, h), Paint()..color = ParkOnColors.brandDark);
-    final mark = Paint()..color = ParkOnColors.accent;
-    for (var x = 8.0; x < w; x += 34) {
-      canvas.drawRect(Rect.fromLTRB(x, ground + 7, math.min(w, x + 18), ground + 9.5), mark);
-    }
-  }
+}
+
+/// QR untuk petugas parkir di bawah garis sobek.
+class ParkingQr extends StatelessWidget {
+  const ParkingQr(this.qr, {super.key, required this.label});
+
+  final String qr;
+  final String label;
 
   @override
-  bool shouldRepaint(_ParkingLotPainter old) => false;
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          spacing: 14,
+          children: [
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 250), child: QrImage(qr, label: label)),
+            const Text(
+              'Tunjukkan ke petugas parkir saat masuk dan keluar. Ini bukan QRIS untuk membayar.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: ParkOnColors.ink, fontSize: 16, height: 1.35),
+            ),
+          ],
+        ),
+      );
 }
 
 /// Kartu bergerigi seperti karcis: dua takik setengah lingkaran dan garis putus-putus di antara [top] dan [bottom].
