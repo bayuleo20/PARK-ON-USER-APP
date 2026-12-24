@@ -25,6 +25,7 @@ class TicketPaymentScreen extends StatelessWidget {
           Center(child: PlateView(formatPlate(order.plateNo))),
           QrisView(
             payment: order.payment,
+            afterPaid: 'Setelah lunas, layar ini berganti menjadi QR karcis parkir untuk ditunjukkan ke petugas.',
             onPaid: () async {
               final t = await tickets.finish(order);
               if (!context.mounted) return;

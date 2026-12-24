@@ -19,6 +19,7 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
   final _navigator = GlobalKey<NavigatorState>();
   late final Services _services = Services.of(context);
   StreamSubscription<String?>? _sub;
+  AppLifecycleListener? _lifecycle;
   bool _ready = false;
   String? _endMessage;
 
@@ -32,8 +33,11 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
     _sub = _services.auth.sessionEnded.listen(_onSessionEnded);
     await Future.wait([_services.auth.load(), _services.tickets.load(), _services.cards.load()]);
     if (_services.auth.isLoggedIn) await _services.account.loadCache();
-    if (mounted) setState(() => _ready = true);
+    if (!mounted) return;
+    setState(() => _ready = true);
     unawaited(_services.tickets.syncOrders());
+    unawaited(_services.tickets.refreshToday());
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_services.tickets.refreshToday()));
     unawaited(_services.cards.syncOrders());
   }
 
@@ -51,6 +55,7 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
   @override
   void dispose() {
     unawaited(_sub?.cancel());
+    _lifecycle?.dispose();
     super.dispose();
   }
 

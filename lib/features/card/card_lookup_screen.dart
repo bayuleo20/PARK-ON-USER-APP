@@ -51,7 +51,11 @@ class _CardLookupScreenState extends State<CardLookupScreen> {
       final text = await read();
       if (text == null || !mounted) return;
       if (!isVehicleQr(text)) {
-        throw const QrToolsFailure('Ini bukan QR kendaraan Park-On. Karcis harian tidak punya saldo.');
+        throw QrToolsFailure(
+          isQris(text)
+              ? 'Ini QRIS untuk membayar, bukan QR kendaraan. Bayar QRIS lewat aplikasi bank atau e-wallet.'
+              : 'Ini bukan QR kendaraan Park-On. Karcis harian tidak punya saldo.',
+        );
       }
       await _open(CardProof.qr(text));
     } on ApiFailure catch (e) {
