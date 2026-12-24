@@ -153,7 +153,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 qr: t.qr,
                 plate: t.plate,
                 type: t.type,
-                date: longDate(t.useDate),
+                date: shortDate(t.useDate),
                 areaName: t.areaName,
               ),
             ),

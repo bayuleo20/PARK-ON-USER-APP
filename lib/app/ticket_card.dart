@@ -44,15 +44,15 @@ class TicketCard extends StatelessWidget {
               children: [
                 _header(context),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 16,
+                    spacing: 12,
                     children: [
                       Center(child: PlateView(plate)),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 16,
+                        spacing: 8,
                         children: [
                           Expanded(child: _field('Berlaku', date)),
                           if (areaName != null) Expanded(child: _field('Daerah', areaName!)),
@@ -64,7 +64,7 @@ class TicketCard extends StatelessWidget {
               ],
             ),
             bottom: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               child: Column(
                 spacing: 14,
                 children: [
@@ -98,7 +98,7 @@ class TicketCard extends StatelessWidget {
               child: Icon(vehicleIcon(type), size: 60, color: Colors.white),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 96, 26),
+              padding: const EdgeInsets.fromLTRB(20, 14, 96, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,
