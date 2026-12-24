@@ -28,6 +28,8 @@ dependencies:
   image_picker: ^1.2.4
   # Bagikan atau simpan gambar QR dan kode undangan
   share_plus: ^13.3.1
+  # Unduh gambar karcis langsung ke Galeri
+  gal: ^3.0.2
 
 dev_dependencies:
   flutter_test:

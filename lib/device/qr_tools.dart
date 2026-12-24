@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -26,6 +28,12 @@ abstract interface class QrTools {
 
   /// Bagikan [qr] sebagai gambar yang bisa disimpan atau dicetak.
   Future<void> shareQr({required String qr, required String plate});
+
+  /// Bagikan gambar PNG yang sudah jadi, mis. karcis. [name] tanpa akhiran.
+  Future<void> shareImage({required Uint8List png, required String name});
+
+  /// Simpan gambar PNG langsung ke Galeri HP.
+  Future<void> saveImage({required Uint8List png, required String name});
 
   Future<void> shareText(String text);
 }
@@ -54,16 +62,39 @@ class PlatformQrTools implements QrTools {
 
   @override
   Future<void> shareQr({required String qr, required String plate}) async {
+    final Uint8List png;
     try {
-      final name = 'QR Park-On $plate.png';
-      final png = await renderQrCard(qr: qr, plate: plate);
+      png = await renderQrCard(qr: qr, plate: plate);
+    } on Exception {
+      throw const QrToolsFailure('QR tidak bisa dibagikan dari HP ini.');
+    }
+    await shareImage(png: png, name: 'QR Park-On $plate');
+  }
+
+  @override
+  Future<void> shareImage({required Uint8List png, required String name}) async {
+    try {
       await SharePlus.instance.share(ShareParams(
-        files: [XFile.fromData(png, mimeType: 'image/png', name: name)],
-        fileNameOverrides: [name],
+        files: [XFile.fromData(png, mimeType: 'image/png', name: '$name.png')],
+        fileNameOverrides: ['$name.png'],
         sharePositionOrigin: const Rect.fromLTWH(0, 0, 1, 1),
       ));
     } on Exception {
-      throw const QrToolsFailure('QR tidak bisa dibagikan dari HP ini.');
+      throw const QrToolsFailure('Gambar tidak bisa dibagikan dari HP ini.');
+    }
+  }
+
+  @override
+  Future<void> saveImage({required Uint8List png, required String name}) async {
+    try {
+      await Gal.putImageBytes(png, name: name);
+    } on GalException catch (e) {
+      throw QrToolsFailure(switch (e.type) {
+        GalExceptionType.permissionDenied =>
+          'Park-On belum diizinkan menyimpan ke Galeri. Izinkan di pengaturan HP, atau pakai Bagikan.',
+        GalExceptionType.notEnoughSpace => 'Penyimpanan HP penuh. Hapus beberapa file, lalu coba lagi.',
+        _ => 'Gambar tidak bisa disimpan di HP ini. Pakai Bagikan.',
+      });
     }
   }
 
@@ -116,6 +147,23 @@ Future<Uint8List> renderQrCard({required String qr, required String plate}) asyn
   final picture = recorder.endRecording();
   final image = await picture.toImage(width.toInt(), height.toInt());
   picture.dispose();
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+/// Gambar PNG dari bagian layar yang dibungkus [RepaintBoundary], dengan latar [background] di sekelilingnya.
+Future<Uint8List> captureImage(RenderRepaintBoundary boundary, {required Color background}) async {
+  const scale = 3.0, margin = 16 * scale;
+  final card = await boundary.toImage(pixelRatio: scale);
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder)
+    ..drawColor(background, BlendMode.src)
+    ..drawImage(card, const Offset(margin, margin), Paint());
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(card.width + 2 * margin.toInt(), card.height + 2 * margin.toInt());
+  picture.dispose();
+  card.dispose();
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return data!.buffer.asUint8List();
