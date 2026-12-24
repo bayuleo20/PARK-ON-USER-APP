@@ -19,6 +19,7 @@ void main() {
 
     test('plat', () {
       expect(cleanPlate(' n-1234  ab '), 'N 1234 AB');
+      expect(cleanPlate('n1234ab'), 'N 1234 AB');
       expect(formatPlate('N1234AB'), 'N 1234 AB');
       expect(formatPlate('B1'), 'B 1');
       expect(formatPlate('ANEH12345'), 'ANEH12345');

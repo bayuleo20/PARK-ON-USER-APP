@@ -54,6 +54,10 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Huruf minimal 16 px, catatan minimal 14 px, tombol dan isian minimal 48 px.
 - Satu pertanyaan per layar untuk alur panjang. Pilihan berupa tombol besar.
 - Plat ditampilkan seperti plat asli dan dikonfirmasi sebelum bayar.
+- Isian plat (permintaan Bayu 2026-12-24) memakai `PlateController` dan `plateInputFormatters`: keyboard huruf besar, isi tanpa
+  spasi (N1234AB), jarak N 1234 AB hanya digambar. Jangan menyisipkan spasi saat mengetik atau memakai
+  `enableSuggestions: false` di kolom plat; alasannya ada di kode. Tap di luar kolom menutup keyboard di semua layar
+  (`DismissKeyboardOnTapOutside`).
 - Bahasa awam dan sapaan "Anda". "QR plat" ditulis "QR kendaraan". Peringatan wajib checkout memakai `CheckoutNotice`.
 - Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan mengatur anggota ada di layar "Kelola".
 - Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.

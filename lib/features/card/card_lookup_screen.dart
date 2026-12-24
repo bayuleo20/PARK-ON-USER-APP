@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/plate_input.dart';
 import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
@@ -167,7 +168,7 @@ class CardNumberScreen extends StatefulWidget {
 }
 
 class _CardNumberScreenState extends State<CardNumberScreen> {
-  final _plate = TextEditingController();
+  final _plate = PlateController();
   final _suffix = TextEditingController();
   String? _error;
   bool _busy = false;

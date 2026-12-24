@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -62,10 +64,20 @@ void main() {
     await tap(tester, 'Motor');
     await tap(tester, 'Hari ini');
     await tap(tester, 'Lanjut');
-    await tester.enterText(find.byType(TextField), 'n 77 cd');
+    await tester.enterText(find.byType(TextField), 'n77cd');
     await tester.pumpAndSettle();
+    final keyboard = tester.testTextInput.setClientArgs!;
+    expect(keyboard['textCapitalization'], 'TextCapitalization.characters');
+    // false = tipe "visible password" di Android; huruf besarnya bisa diabaikan keyboard.
+    expect(keyboard['enableSuggestions'], isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(find.text('Ketik plat nomor kendaraan'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'tap di luar kolom menutup keyboard');
     await tap(tester, 'Lanjut');
     await tap(tester, 'Plat benar, bayar Rp2.000');
+    final bought = env.calls.lastWhere((c) => c.url.path == '/v1/public/tickets');
+    expect((jsonDecode(bought.body) as Map)['plate'], 'N 77 CD');
     expect(find.byType(QrImage), findsOneWidget);
     await back(tester);
     expect(find.text('Karcis di HP ini'), findsOneWidget);

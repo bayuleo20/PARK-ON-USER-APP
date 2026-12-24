@@ -4,8 +4,8 @@ String rupiah(int n) {
   return '${n < 0 ? '-' : ''}Rp$digits';
 }
 
-/// Plat yang diketik pengguna -> huruf besar, spasi tunggal. Backend tetap memvalidasi.
-String cleanPlate(String input) => input.toUpperCase().replaceAll(RegExp('[^A-Z0-9]+'), ' ').trim();
+/// Plat yang diketik pengguna, dengan atau tanpa spasi -> "N 1234 AB". Backend tetap memvalidasi.
+String cleanPlate(String input) => formatPlate(input.toUpperCase().replaceAll(RegExp('[^A-Z0-9]+'), ' ').trim());
 
 /// "N1234AB" -> "N 1234 AB".
 String formatPlate(String plate) {

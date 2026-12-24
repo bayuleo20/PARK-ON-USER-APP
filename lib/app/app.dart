@@ -7,6 +7,7 @@ import '../features/home/welcome_screen.dart';
 import 'services.dart';
 import 'splash.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class ParkOnUserApp extends StatefulWidget {
   const ParkOnUserApp({super.key});
@@ -69,7 +70,9 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
         locale: const Locale('id'),
         supportedLocales: const [Locale('id')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (_, child) => SplashOverlay(ready: _ready, child: child!),
+        builder: (_, child) => DismissKeyboardOnTapOutside(
+          child: SplashOverlay(ready: _ready, child: child!),
+        ),
         home: !_ready
             ? const Scaffold(backgroundColor: ParkOnColors.brand)
             : _services.auth.isLoggedIn
