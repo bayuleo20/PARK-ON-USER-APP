@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parking_result.dart';
 import '../../app/parking_status.dart';
 import '../../app/services.dart';
+import '../../app/ticket_card.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
@@ -118,19 +120,13 @@ class _TicketScreenState extends State<TicketScreen> {
     final event = _event;
     final now = Services.of(context).clock();
     if (event != null && session != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Karcis')),
-        body: PageBody(
-          children: [
-            ParkingResult(
-              key: ValueKey(event),
-              event: event,
-              session: session,
-              plate: t.plate,
-              onShowQr: () => setState(() => _event = null),
-            ),
-          ],
-        ),
+      return ParkingResultPage(
+        key: ValueKey(event),
+        event: event,
+        session: session,
+        plate: t.plate,
+        type: t.type,
+        onShowQr: () => setState(() => _event = null),
       );
     }
     return Scaffold(
@@ -143,14 +139,10 @@ class _TicketScreenState extends State<TicketScreen> {
             StatusBanner(tone: status.tone, title: status.title, text: status.text),
           if (error != null && !rejected && _checkedAt != null)
             Note('Sinyal sedang lemah. Status ini diperiksa pukul ${clockTime(_checkedAt!)}.', center: true),
-          if (!rejected) QrPanel(t.qr, kind: QrKind.ticket, label: 'QR karcis ${t.plate}'),
-          Center(child: PlateView(t.plate)),
-          Text(
-            [?t.type?.label, longDate(t.useDate)].join(' · '),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-          ),
-          if (t.areaName != null) Text('Berlaku di lokasi Park-On ${t.areaName}', textAlign: TextAlign.center),
+          if (rejected)
+            Center(child: PlateView(t.plate))
+          else
+            TicketCard(qr: t.qr, plate: t.plate, type: t.type, date: longDate(t.useDate), areaName: t.areaName),
           if (status.tone != Tone.error) const CheckoutNotice.ticket(),
           BusyButton(label: 'Perbarui status', icon: Icons.refresh, primary: false, busy: _loading, onPressed: _load),
           const Note(

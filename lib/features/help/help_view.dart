@@ -24,8 +24,8 @@ const _faq = [
   ),
   (
     'Apa bedanya QRIS dan QR parkir?',
-    'QRIS (kepala oranye) untuk membayar lewat aplikasi bank atau e-wallet. QR karcis dan QR kendaraan (kepala biru) '
-        'untuk ditunjukkan ke petugas saat masuk dan keluar. Keduanya tidak bisa ditukar.',
+    'QRIS berlogo QRIS dan dipakai untuk membayar lewat aplikasi bank atau e-wallet. QR karcis (bergambar karcis) '
+        'dan QR kendaraan (berkepala biru) untuk ditunjukkan ke petugas saat masuk dan keluar. Keduanya tidak bisa ditukar.',
   ),
   (
     'Bagaimana saya tahu sudah tercatat masuk atau keluar?',

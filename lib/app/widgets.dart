@@ -271,46 +271,18 @@ class PlateField extends StatelessWidget {
   }
 }
 
-/// Untuk apa sebuah QR dipakai. Kepala panelnya beda warna supaya QRIS dan QR parkir tidak tertukar:
-/// oranye = membayar, biru = ditunjukkan ke petugas. Sama dengan app jukir.
-enum QrKind {
-  payment(
-    'QRIS PEMBAYARAN',
-    'Scan dengan aplikasi bank atau e-wallet. Ini bukan karcis parkir.',
-    Icons.account_balance_wallet_outlined,
-  ),
-  ticket(
-    'QR KARCIS PARKIR',
-    'Tunjukkan ke petugas parkir. Ini bukan QRIS untuk membayar.',
-    Icons.confirmation_number_outlined,
-  ),
-  vehicle(
-    'QR KENDARAAN',
-    'Tunjukkan ke petugas parkir. Ini bukan QRIS untuk membayar.',
-    Icons.qr_code_2,
-  );
-
-  const QrKind(this.title, this.hint, this.icon);
-
-  final String title;
-  final String hint;
-  final IconData icon;
-}
-
-/// QR besar di latar putih (juga di mode gelap, supaya bisa dipindai), dengan kepala yang menyebut
-/// kegunaannya. Selama tampil, layar dibuat terang.
-class QrPanel extends StatefulWidget {
-  const QrPanel(this.data, {super.key, required this.kind, required this.label});
+/// Gambar QR hitam di latar putih. Selama tampil, layar dibuat terang supaya mudah dipindai.
+class QrImage extends StatefulWidget {
+  const QrImage(this.data, {super.key, required this.label});
 
   final String data;
-  final QrKind kind;
   final String label;
 
   @override
-  State<QrPanel> createState() => _QrPanelState();
+  State<QrImage> createState() => _QrImageState();
 }
 
-class _QrPanelState extends State<QrPanel> {
+class _QrImageState extends State<QrImage> {
   @override
   void initState() {
     super.initState();
@@ -331,62 +303,66 @@ class _QrPanelState extends State<QrPanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final kind = widget.kind;
-    final payment = kind == QrKind.payment;
-    final color = payment ? ParkOnColors.accent : ParkOnColors.brand;
-    final onColor = payment ? ParkOnColors.ink : Colors.white;
-    return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 320),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-        foregroundDecoration: BoxDecoration(
-          border: Border.all(color: color, width: 3),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              color: color,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 10,
-                children: [
-                  Icon(kind.icon, color: onColor),
-                  Flexible(
-                    child: Text(
-                      kind.title,
-                      style: TextStyle(color: onColor, fontSize: 18, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => QrImageView(
+        data: widget.data,
+        backgroundColor: Colors.white,
+        errorCorrectionLevel: QrErrorCorrectLevel.M,
+        padding: EdgeInsets.zero,
+        semanticsLabel: widget.label,
+      );
+}
+
+/// QR kendaraan dengan kepala biru. QRIS memakai `QrisCard` dan karcis memakai `TicketCard`, supaya ketiganya
+/// tidak tertukar.
+class VehicleQrPanel extends StatelessWidget {
+  const VehicleQrPanel(this.data, {super.key, required this.label});
+
+  final String data;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 320),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          foregroundDecoration: BoxDecoration(
+            border: Border.all(color: ParkOnColors.brand, width: 3),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: ParkOnColors.brand,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 10,
+                  children: [
+                    Icon(Icons.qr_code_2, color: Colors.white),
+                    Flexible(
+                      child: Text(
+                        'QR KENDARAAN',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: QrImageView(
-                data: widget.data,
-                errorCorrectionLevel: QrErrorCorrectLevel.M,
-                padding: EdgeInsets.zero,
-                semanticsLabel: widget.label,
+              Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 12), child: QrImage(data, label: label)),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Text(
+                  'Tunjukkan ke petugas parkir. Ini bukan QRIS untuk membayar.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: ParkOnColors.ink, fontSize: 16, height: 1.35),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(
-                kind.hint,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: ParkOnColors.ink, fontSize: 16, height: 1.35),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// Isi halaman: bisa digulir, lebar dibatasi supaya tetap rapi di tablet.

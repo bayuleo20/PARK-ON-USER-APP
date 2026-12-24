@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:park_on_user/app/qris_card.dart';
+import 'package:park_on_user/app/ticket_card.dart';
 import 'package:park_on_user/app/widgets.dart';
 import 'package:park_on_user/core/format.dart';
 import 'package:park_on_user/data/models.dart';
@@ -18,8 +20,6 @@ void main() {
     await tester.pump(ParkingPoller.interval);
     await tester.pumpAndSettle();
   }
-
-  QrKind qrKind(WidgetTester tester) => tester.widget<QrPanel>(find.byType(QrPanel)).kind;
 
   test('hanya perubahan setelah jawaban pertama yang dianggap baru terjadi', () {
     ParkingSession s(Map<String, dynamic> j) => ParkingSession.tryParse(j)!;
@@ -44,6 +44,16 @@ void main() {
     expect(TicketStatus.fromJson(ticketViewJson()..remove('last_session')).session, isNull);
   });
 
+  test('nama merchant dan NMID dibaca dari isi QRIS', () {
+    String tag(String id, String v) => '$id${v.length.toString().padLeft(2, '0')}$v';
+    final qris = tag('00', '01') +
+        tag('51', tag('00', 'ID.CO.QRIS.WWW') + tag('02', 'ID1020000000001') + tag('03', 'UMI')) +
+        tag('59', 'Park-On');
+    expect(readQris(qris), (merchant: 'Park-On', nmid: 'ID1020000000001'));
+    expect(readQris(qris.substring(0, qris.length - 2)), (merchant: null, nmid: null));
+    expect(readQris('00020101021226QRIS.CONTOH'), (merchant: null, nmid: null));
+  });
+
   test('lama parkir', () {
     expect(durationText(const Duration(seconds: 40)), 'Kurang dari 1 menit');
     expect(durationText(const Duration(minutes: 60)), '1 jam');
@@ -56,17 +66,17 @@ void main() {
     await env.pumpApp(tester);
     expect(find.text('Sedang parkir'), findsNothing);
     await tap(tester, 'Tampilkan QR');
-    expect(qrKind(tester), QrKind.vehicle);
+    expect(find.byType(VehicleQrPanel), findsOneWidget);
     await poll(tester);
     expect(find.text('Berhasil masuk'), findsNothing);
 
     env.me = meJson([walletJson(balance: 48000, session: sessionJson())]);
     await poll(tester);
     expect(find.text('Berhasil masuk'), findsOneWidget);
-    expect(find.text('Pasar Kepanjen'), findsOneWidget);
+    expect(find.text('Selamat parkir di Pasar Kepanjen'), findsOneWidget);
     expect(find.text('Rp2.000'), findsOneWidget);
     expect(find.text('Rp48.000'), findsOneWidget);
-    expect(find.byType(QrPanel), findsNothing);
+    expect(find.byType(QrImage), findsNothing);
     await tap(tester, 'Selesai');
     expect(find.text('Sedang parkir'), findsOneWidget);
 
@@ -77,7 +87,7 @@ void main() {
     env.me = meJson([walletJson(balance: 48000, session: sessionJson(ended: true))]);
     await poll(tester);
     expect(find.text('Berhasil keluar'), findsOneWidget);
-    expect(find.text('1 jam 20 menit'), findsOneWidget);
+    expect(find.text('Parkir 1 jam 20 menit'), findsOneWidget);
     await tap(tester, 'Selesai');
     expect(find.text('Sudah keluar'), findsOneWidget);
     expect(find.text('Tampilkan QR'), findsOneWidget);
@@ -115,7 +125,7 @@ void main() {
     await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');
     await env.pumpApp(tester);
     await tap(tester, 'N 77 CD');
-    expect(qrKind(tester), QrKind.ticket);
+    expect(find.byType(TicketCard), findsOneWidget);
     expect(find.text('Karcis berlaku hari ini'), findsOneWidget);
 
     session = sessionJson(charged: 0);
@@ -123,7 +133,7 @@ void main() {
     expect(find.text('Berhasil masuk'), findsOneWidget);
     expect(find.text('Sisa saldo'), findsNothing);
     await tap(tester, 'Tampilkan QR lagi');
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     expect(find.text('Sedang parkir'), findsOneWidget);
     expect(find.text('Saldo tidak dipotong'), findsNothing);
     await tester.tap(find.byType(BackButton));
@@ -139,7 +149,7 @@ void main() {
     await poll(tester);
     expect(find.text('Sudah keluar'), findsOneWidget);
     expect(find.textContaining('Sinyal sedang lemah'), findsOneWidget);
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
   });
 
   testWidgets('QRIS pembayaran ditandai beda dari QR parkir, dan ditolak saat cek saldo', (tester) async {
@@ -148,8 +158,10 @@ void main() {
     await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');
     await env.pumpApp(tester);
     await tap(tester, 'Lanjutkan');
-    expect(qrKind(tester), QrKind.payment);
-    expect(find.text('QRIS PEMBAYARAN'), findsOneWidget);
+    expect(find.byType(QrisCard), findsOneWidget);
+    expect(find.byType(TicketCard), findsNothing);
+    expect(find.text('SATU QRIS UNTUK SEMUA'), findsOneWidget);
+    expect(find.textContaining('NMID'), findsNothing, reason: 'isi QRIS contoh tidak memuat NMID');
     expect(find.textContaining('berganti menjadi QR karcis parkir'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

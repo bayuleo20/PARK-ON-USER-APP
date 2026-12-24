@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parking_result.dart';
 import '../../app/parking_status.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
@@ -86,20 +87,22 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
     final wallet = _wallet;
     final session = wallet.session;
     final event = _event;
+    if (event != null && session != null) {
+      return ParkingResultPage(
+        key: ValueKey(event),
+        event: event,
+        session: session,
+        plate: wallet.plate,
+        type: wallet.type,
+        balance: wallet.balance,
+        onShowQr: () => setState(() => _event = null),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('QR kendaraan')),
       body: PageBody(
         children: [
-          if (event != null && session != null)
-            ParkingResult(
-              key: ValueKey(event),
-              event: event,
-              session: session,
-              plate: wallet.plate,
-              balance: wallet.balance,
-              onShowQr: () => setState(() => _event = null),
-            )
-          else if (_inactive)
+          if (_inactive)
             const StatusBanner(
               tone: Tone.error,
               title: 'QR ini sudah dimatikan',
@@ -107,7 +110,7 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
             )
           else if (qr != null) ...[
             if (session != null && session.isActive) ParkingPanel(session),
-            QrPanel(qr, kind: QrKind.vehicle, label: 'QR kendaraan ${widget.wallet.plate}'),
+            VehicleQrPanel(qr, label: 'QR kendaraan ${widget.wallet.plate}'),
             Center(child: PlateView(widget.wallet.plate)),
             if (error != null)
               const StatusBanner(

@@ -62,9 +62,10 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 
 - Istilah dan warna sama dengan app jukir: hijau = "Berhasil masuk" dan "Sedang parkir", biru = "Berhasil keluar" dan
   "Sudah keluar". Tulis masuk/keluar, bukan tap in/tap out.
-- Selama layar QR terbuka, `ParkingPoller` mengecek server tiap 5 detik. Hasil penuh layar (`ParkingResult`) hanya
+- Selama layar QR terbuka, `ParkingPoller` mengecek server tiap 5 detik. Hasil penuh layar (`ParkingResultPage`) hanya
   muncul untuk perubahan setelah jawaban pertama (`ParkingWatch`). Data dari `last_session` di API.
-- Setiap QR memakai `QrPanel` dengan `QrKind`: kepala oranye = QRIS pembayaran, biru = QR untuk petugas.
+- Tiga bentuk QR yang tidak boleh disamakan: QRIS memakai `QrisCard` (tampilan standar ASPI, tanpa logo Park-On di
+  dalamnya; nama merchant dan NMID dibaca dari isi QRIS), karcis memakai `TicketCard`, kendaraan `VehicleQrPanel`.
 
 ## Shorebird
 

@@ -1,11 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
 import '../data/models.dart';
-import '../data/parking_watch.dart';
 import 'services.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -75,127 +71,6 @@ class ParkingPanel extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Satu layar penuh begitu petugas mencatat masuk atau keluar. HP bergetar supaya hasilnya terasa
-/// walaupun layarnya sedang menghadap petugas.
-class ParkingResult extends StatefulWidget {
-  const ParkingResult({
-    super.key,
-    required this.event,
-    required this.session,
-    required this.plate,
-    this.balance,
-    required this.onShowQr,
-  });
-
-  final ParkingEvent event;
-  final ParkingSession session;
-  final String plate;
-
-  /// Sisa saldo. Null untuk karcis.
-  final int? balance;
-  final VoidCallback onShowQr;
-
-  @override
-  State<ParkingResult> createState() => _ParkingResultState();
-}
-
-class _ParkingResultState extends State<ParkingResult> {
-  @override
-  void initState() {
-    super.initState();
-    unawaited(HapticFeedback.heavyImpact());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.session;
-    final now = Services.of(context).clock();
-    final entered = widget.event == ParkingEvent.entered;
-    final balance = widget.balance;
-    final rows = [
-      ('Lokasi', s.locationName),
-      ('Masuk', _at(s.startedAt, now)),
-      if (!entered && s.endedAt != null) ...[
-        ('Keluar', _at(s.endedAt!, now)),
-        ('Lama parkir', durationText(s.endedAt!.difference(s.startedAt))),
-      ],
-      if (balance != null) ...[
-        if (entered) ('Saldo dipotong', rupiah(s.charged)),
-        if (s.refunded > 0) ('Saldo dikembalikan', rupiah(s.refunded)),
-        ('Sisa saldo', rupiah(balance)),
-      ],
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
-      children: [
-        Semantics(
-          liveRegion: true,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-            decoration: BoxDecoration(
-              color: entered ? ParkOnColors.success : ParkOnColors.brand,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              spacing: 12,
-              children: [
-                const Icon(Icons.check_circle, size: 88, color: Colors.white),
-                Text(
-                  entered ? 'Berhasil masuk' : 'Berhasil keluar',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white),
-                ),
-                PlateView(widget.plate),
-              ],
-            ),
-          ),
-        ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              spacing: 10,
-              children: [
-                for (final (label, value) in rows)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 12,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          value,
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (entered)
-          const StatusBanner(
-            tone: Tone.warning,
-            title: 'Saat keluar, tunjukkan QR ini lagi ke petugas',
-            text: 'Parkir baru selesai setelah petugas mencatat Anda keluar.',
-          )
-        else
-          const Text('Parkir selesai. Hati-hati di jalan.', textAlign: TextAlign.center),
-        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Selesai')),
-        TextButton(onPressed: widget.onShowQr, child: const Text('Tampilkan QR lagi')),
-      ],
     );
   }
 }

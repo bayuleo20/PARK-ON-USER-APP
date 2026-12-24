@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api_exception.dart';
 import '../core/format.dart';
 import '../data/payment_orders.dart';
+import 'qris_card.dart';
 import 'services.dart';
 import 'widgets.dart';
 
@@ -124,7 +125,8 @@ class _QrisViewState extends State<QrisView> {
     final text = Theme.of(context).textTheme;
     return [
       Text(rupiah(p.amount), textAlign: TextAlign.center, style: text.headlineMedium),
-      QrPanel(p.qrString, kind: QrKind.payment, label: 'QRIS ${rupiah(p.amount)}'),
+      QrisCard(p.qrString, label: 'QRIS ${rupiah(p.amount)}'),
+      const Text('Scan dengan aplikasi bank atau e-wallet.', textAlign: TextAlign.center),
       if (p.expiresAt != null)
         Text(
           'Bayar sebelum pukul ${clockTime(p.expiresAt!)}',
