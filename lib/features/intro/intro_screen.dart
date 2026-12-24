@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -51,6 +52,7 @@ const List<_Slide> _slides = [
 
 class _IntroScreenState extends State<IntroScreen> {
   final _pages = PageController();
+  final _text = ScrollController();
   int _index = 0;
 
   bool get _last => _index == _slides.length - 1;
@@ -64,22 +66,27 @@ class _IntroScreenState extends State<IntroScreen> {
   @override
   void dispose() {
     _pages.dispose();
+    _text.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: LayoutBuilder(
-      builder: (context, box) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: LayoutBuilder(builder: (_, scene) => _scene(scene.maxHeight))),
-          // Huruf sangat besar: teks digulir, tombol dan gambar tetap terlihat.
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: box.maxHeight * .7),
-            child: SafeArea(top: false, child: _panel(context)),
-          ),
-        ],
+    // Tanpa app bar, ikon status HP harus diatur sendiri supaya putih di atas biru.
+    body: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: LayoutBuilder(builder: (_, scene) => _scene(scene.maxHeight))),
+            // Huruf sangat besar: teks digulir, tombol dan gambar tetap terlihat.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * .7),
+              child: SafeArea(top: false, child: _panel(context)),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -114,7 +121,10 @@ class _IntroScreenState extends State<IntroScreen> {
                 Expanded(
                   child: PageView(
                     controller: _pages,
-                    onPageChanged: (i) => setState(() => _index = i),
+                    onPageChanged: (i) {
+                      _text.jumpTo(0);
+                      setState(() => _index = i);
+                    },
                     children: [
                       for (final s in _slides)
                         Padding(
@@ -159,6 +169,7 @@ class _IntroScreenState extends State<IntroScreen> {
           children: [
             Flexible(
               child: SingleChildScrollView(
+                controller: _text,
                 // Semua teks ditumpuk supaya tinggi panel sama di setiap slide.
                 child: Stack(
                   children: [

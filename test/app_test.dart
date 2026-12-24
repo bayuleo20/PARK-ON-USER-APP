@@ -445,7 +445,7 @@ void main() {
     expect(env.callsTo('POST /v1/public/topups').map((c) => c.body).toSet(), {sent});
     await tap(tester, 'Selesai');
     expect(find.text('Isi saldo belum selesai dibayar'), findsNothing);
-    expect(env.store.values, isEmpty);
+    expect(env.store.values.keys, ['intro.seen']);
   });
 
   testWidgets('kode salah menampilkan pesan server', (tester) async {
@@ -584,7 +584,7 @@ void main() {
     await tap(tester, 'Keluar');
     expect(find.text('Tampilkan QR karcis'), findsOneWidget);
     expect(find.text('N 77 CD'), findsOneWidget);
-    expect(env.store.values.keys, ['tickets']);
+    expect(env.store.values.keys, unorderedEquals(['intro.seen', 'tickets']));
   });
 
   testWidgets('karcis QRIS yang belum dibayar bisa dilanjutkan dari beranda', (tester) async {

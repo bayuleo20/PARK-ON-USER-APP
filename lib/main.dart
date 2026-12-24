@@ -8,6 +8,7 @@ import 'core/config.dart';
 import 'core/secure_store.dart';
 import 'data/account_controller.dart';
 import 'data/card_controller.dart';
+import 'data/intro_seen.dart';
 import 'data/ticket_controller.dart';
 import 'device/card_reader.dart';
 import 'device/qr_tools.dart';
@@ -23,6 +24,7 @@ void main() {
     auth: auth,
     account: AccountController(auth: auth, store: store),
     cards: CardController(transport: transport, store: store),
+    introSeen: IntroSeen(store),
     tickets: TicketController(transport: transport, store: store),
     cardReader: PlatformCardReader(),
     qrTools: PlatformQrTools(),
