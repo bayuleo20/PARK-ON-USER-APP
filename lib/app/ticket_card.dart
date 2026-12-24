@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
@@ -82,8 +84,11 @@ class TicketCard extends StatelessWidget {
         ),
       );
 
-  Widget _header(BuildContext context) => Container(
-        color: ParkOnColors.brand,
+  Widget _header(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: ParkOnColors.brand,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(PerforatedCard.radius)),
+        ),
         child: Stack(
           children: [
             const Positioned.fill(child: CustomPaint(painter: _ParkingLotPainter())),
@@ -134,7 +139,7 @@ class _ParkingLotPainter extends CustomPainter {
     for (final (right, width, height) in const [(150.0, 34.0, 44.0), (112.0, 40.0, 70.0), (66.0, 30.0, 52.0), (30.0, 40.0, 82.0)]) {
       canvas.drawRRect(
         RRect.fromRectAndCorners(
-          Rect.fromLTWH(w - right, ground - height, width, height),
+          Rect.fromLTRB(w - right, ground - height, math.min(w, w - right + width), ground),
           topLeft: const Radius.circular(4),
           topRight: const Radius.circular(4),
         ),
@@ -144,7 +149,7 @@ class _ParkingLotPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTRB(0, ground, w, h), Paint()..color = ParkOnColors.brandDark);
     final mark = Paint()..color = ParkOnColors.accent;
     for (var x = 8.0; x < w; x += 34) {
-      canvas.drawRect(Rect.fromLTWH(x, ground + 7, 18, 2.5), mark);
+      canvas.drawRect(Rect.fromLTRB(x, ground + 7, math.min(w, x + 18), ground + 9.5), mark);
     }
   }
 
@@ -162,6 +167,7 @@ class PerforatedCard extends StatelessWidget {
   final Widget bottom;
 
   static const notch = 12.0;
+  static const radius = 20.0;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -175,39 +181,52 @@ class PerforatedCard extends StatelessWidget {
         ],
       );
 
-  Widget _half({required bool isTop, required Widget child}) => PhysicalShape(
-        clipper: _HalfClipper(isTop: isTop),
-        clipBehavior: Clip.antiAlias,
-        color: color,
-        elevation: 3,
-        shadowColor: Colors.black54,
-        child: child,
-      );
+  Widget _half({required bool isTop, required Widget child}) =>
+      CustomPaint(painter: _HalfPainter(isTop: isTop, color: color), child: child);
 }
 
-class _HalfClipper extends CustomClipper<Path> {
-  const _HalfClipper({required this.isTop});
+/// Separuh karcis, digambar langsung. Tanpa memotong isi dan tanpa bayangan kabur, karena keduanya berat di HP
+/// lama; karena itu isi karcis harus membulatkan sudutnya sendiri ([PerforatedCard.radius]).
+class _HalfPainter extends CustomPainter {
+  const _HalfPainter({required this.isTop, required this.color});
 
   final bool isTop;
+  final Color color;
 
   @override
-  Path getClip(Size size) {
-    const r = Radius.circular(20);
-    final y = isTop ? size.height : 0.0;
-    final body = Path()
-      ..addRRect(
-        isTop
-            ? RRect.fromRectAndCorners(Offset.zero & size, topLeft: r, topRight: r)
-            : RRect.fromRectAndCorners(Offset.zero & size, bottomLeft: r, bottomRight: r),
-      );
-    final notches = Path()
-      ..addOval(Rect.fromCircle(center: Offset(0, y), radius: PerforatedCard.notch))
-      ..addOval(Rect.fromCircle(center: Offset(size.width, y), radius: PerforatedCard.notch));
-    return Path.combine(PathOperation.difference, body, notches);
+  void paint(Canvas canvas, Size size) {
+    const notch = Radius.circular(PerforatedCard.notch), corner = Radius.circular(PerforatedCard.radius);
+    final Size(width: w, height: h) = size;
+    // Separuh atas; separuh bawah adalah cerminannya. Garis sobek dibiarkan terbuka supaya tidak ikut bergaris tepi.
+    final edge = Path()
+      ..moveTo(notch.x, h)
+      ..arcToPoint(Offset(0, h - notch.y), radius: notch, clockwise: false)
+      ..lineTo(0, corner.y)
+      ..arcToPoint(Offset(corner.x, 0), radius: corner)
+      ..lineTo(w - corner.x, 0)
+      ..arcToPoint(Offset(w, corner.y), radius: corner)
+      ..lineTo(w, h - notch.y)
+      ..arcToPoint(Offset(w - notch.x, h), radius: notch, clockwise: false);
+    canvas.save();
+    if (!isTop) {
+      canvas
+        ..translate(0, h)
+        ..scale(1, -1);
+    }
+    canvas
+      ..drawPath(
+        edge,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = Colors.black.withValues(alpha: .10),
+      )
+      ..drawPath(edge, Paint()..color = color)
+      ..restore();
   }
 
   @override
-  bool shouldReclip(_HalfClipper old) => old.isTop != isTop;
+  bool shouldRepaint(_HalfPainter old) => old.isTop != isTop || old.color != color;
 }
 
 class _DashPainter extends CustomPainter {

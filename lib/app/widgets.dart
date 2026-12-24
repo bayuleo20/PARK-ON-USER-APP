@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import 'package:qr_flutter/qr_flutter.dart' hide QrImage;
+import 'package:qr_flutter/qr_flutter.dart' as qr_lib show QrImage;
 import 'package:screen_brightness/screen_brightness.dart';
 
 import '../core/api_exception.dart';
@@ -283,14 +286,26 @@ class QrImage extends StatefulWidget {
 }
 
 class _QrImageState extends State<QrImage> {
+  _QrModules? _modules;
+
   @override
   void initState() {
     super.initState();
+    _modules = _QrModules.encode(widget.data);
     unawaited(_brightness((b) => b.setApplicationScreenBrightness(1)));
   }
 
   @override
+  void didUpdateWidget(QrImage old) {
+    super.didUpdateWidget(old);
+    if (old.data == widget.data) return;
+    _modules?.vertices.dispose();
+    _modules = _QrModules.encode(widget.data);
+  }
+
+  @override
   void dispose() {
+    _modules?.vertices.dispose();
     unawaited(_brightness((b) => b.resetApplicationScreenBrightness()));
     super.dispose();
   }
@@ -303,13 +318,62 @@ class _QrImageState extends State<QrImage> {
   }
 
   @override
-  Widget build(BuildContext context) => QrImageView(
-        data: widget.data,
-        backgroundColor: Colors.white,
-        errorCorrectionLevel: QrErrorCorrectLevel.M,
-        padding: EdgeInsets.zero,
-        semanticsLabel: widget.label,
-      );
+  Widget build(BuildContext context) {
+    final modules = _modules;
+    if (modules == null) return const Note('QR tidak bisa ditampilkan.', center: true);
+    return Semantics(
+      label: widget.label,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ColoredBox(color: Colors.white, child: CustomPaint(painter: _QrModulesPainter(modules))),
+      ),
+    );
+  }
+}
+
+/// Kotak hitam QR sebagai satu bentuk. Menghitung isi QR dan menggambar ribuan kotak satu per satu berat di HP,
+/// jadi dilakukan sekali per isi QR, bukan setiap layar digambar ulang.
+class _QrModules {
+  _QrModules._(this.count, this.vertices);
+
+  static _QrModules? encode(String data) {
+    final code = QrValidator.validate(data: data, errorCorrectionLevel: QrErrorCorrectLevel.M).qrCode;
+    if (code == null) return null;
+    final qr = qr_lib.QrImage(code);
+    final n = qr.moduleCount;
+    final points = <double>[];
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        if (!qr.isDark(y, x)) continue;
+        final left = x.toDouble(), top = y.toDouble();
+        while (x + 1 < n && qr.isDark(y, x + 1)) {
+          x++;
+        }
+        final right = x + 1.0, bottom = top + 1;
+        points.addAll([left, top, right, top, left, bottom, right, top, right, bottom, left, bottom]);
+      }
+    }
+    return _QrModules._(n, ui.Vertices.raw(ui.VertexMode.triangles, Float32List.fromList(points)));
+  }
+
+  final int count;
+  final ui.Vertices vertices;
+}
+
+class _QrModulesPainter extends CustomPainter {
+  const _QrModulesPainter(this.modules);
+
+  final _QrModules modules;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas
+    ..save()
+    ..scale(size.width / modules.count)
+    ..drawVertices(modules.vertices, BlendMode.srcOver, Paint()..color = Colors.black)
+    ..restore();
+
+  @override
+  bool shouldRepaint(_QrModulesPainter old) => old.modules != modules;
 }
 
 /// QR kendaraan dengan kepala biru. QRIS memakai `QrisCard` dan karcis memakai `TicketCard`, supaya ketiganya
@@ -380,7 +444,10 @@ class PageBody extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
+          // Menggulir cukup menggeser gambar yang sudah jadi, tanpa menggambar ulang isinya.
+          child: RepaintBoundary(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
+          ),
         ),
       ),
     );

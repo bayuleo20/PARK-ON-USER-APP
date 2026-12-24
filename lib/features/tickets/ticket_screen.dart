@@ -1,16 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parking_result.dart';
 import '../../app/parking_status.dart';
 import '../../app/services.dart';
+import '../../app/theme.dart';
 import '../../app/ticket_card.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/parking_watch.dart';
+import '../../device/qr_tools.dart';
 
 /// Judul dan penjelasan status karcis untuk pengguna.
 ({Tone tone, String title, String? text}) describeTicket(TicketStatus t, DateTime now) {
@@ -62,6 +65,8 @@ class _TicketScreenState extends State<TicketScreen> {
   TicketStatus? _status;
   ApiFailure? _error;
   bool _loading = false;
+  final _card = GlobalKey();
+  bool _sharing = false;
 
   @override
   void initState() {
@@ -97,6 +102,26 @@ class _TicketScreenState extends State<TicketScreen> {
       });
     } on ApiFailure catch (e) {
       if (mounted) setState(() => _error = e);
+    }
+  }
+
+  /// Gambar karcis yang dibagikan sama persis dengan yang tampil di layar.
+  Future<void> _share() async {
+    if (_sharing) return;
+    final tools = Services.of(context).qrTools;
+    setState(() => _sharing = true);
+    try {
+      final png = await captureImage(
+        _card.currentContext!.findRenderObject()! as RenderRepaintBoundary,
+        background: ParkOnColors.brandLight,
+      );
+      await tools.shareImage(png: png, name: 'Karcis Park-On ${widget.ticket.plate}');
+    } on ApiFailure catch (e) {
+      if (mounted) showMessage(context, e.userMessage);
+    } on Exception {
+      if (mounted) showMessage(context, 'Gambar karcis tidak bisa dibuat. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _sharing = false);
     }
   }
 
@@ -142,12 +167,28 @@ class _TicketScreenState extends State<TicketScreen> {
           if (rejected)
             Center(child: PlateView(t.plate))
           else
-            TicketCard(qr: t.qr, plate: t.plate, type: t.type, date: longDate(t.useDate), areaName: t.areaName),
+            RepaintBoundary(
+              key: _card,
+              child: TicketCard(
+                qr: t.qr,
+                plate: t.plate,
+                type: t.type,
+                date: longDate(t.useDate),
+                areaName: t.areaName,
+              ),
+            ),
+          if (status.tone != Tone.error)
+            BusyButton(
+              label: 'Simpan atau bagikan karcis',
+              icon: Icons.ios_share,
+              busy: _sharing,
+              onPressed: _share,
+            ),
           if (status.tone != Tone.error) const CheckoutNotice.ticket(),
           BusyButton(label: 'Perbarui status', icon: Icons.refresh, primary: false, busy: _loading, onPressed: _load),
           const Note(
-            'Jangan bagikan QR ini. Karcis hanya berlaku untuk plat di atas dan tidak bisa diterbitkan ulang. '
-            'Karcis tersimpan di HP ini saja dan hilang jika app dihapus.',
+            'Karcis hanya berlaku untuk plat di atas dan tidak bisa diterbitkan ulang. Simpan gambarnya sebagai '
+            'cadangan, karena karcis di app hilang jika app dihapus. Bagikan hanya ke orang yang membawa kendaraan ini.',
             center: true,
           ),
         ],

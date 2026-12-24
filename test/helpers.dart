@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart' show BuildContext, Size;
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +135,14 @@ class FakeQrTools implements QrTools {
 
   @override
   Future<void> shareQr({required String qr, required String plate}) async => shared.add('$plate|$qr');
+
+  Uint8List? image;
+
+  @override
+  Future<void> shareImage({required Uint8List png, required String name}) async {
+    image = png;
+    shared.add(name);
+  }
 
   @override
   Future<void> shareText(String text) async => shared.add(text);

@@ -152,6 +152,29 @@ void main() {
     expect(find.byType(QrImage), findsOneWidget);
   });
 
+  testWidgets('karcis bisa dibagikan sebagai gambar', (tester) async {
+    final env = TestEnv()
+      ..on('POST /v1/public/tickets', (_) => jsonResp(200, ticketJson()))
+      ..on('POST /v1/public/tickets/view', (_) => jsonResp(200, ticketViewJson()));
+    await env.tickets.buy(locationId: 'l1', type: VehicleType.motor, date: env.now, plate: 'N 77 CD');
+    await env.pumpApp(tester);
+    await tap(tester, 'N 77 CD');
+    final button = find.text('Simpan atau bagikan karcis');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    // Gambar dibuat di luar waktu tiruan tes.
+    await tester.runAsync(() async {
+      await tester.tap(button);
+      for (var i = 0; i < 100 && env.qrTools.image == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(env.qrTools.shared.single, 'Karcis Park-On N 77 CD');
+    expect(env.qrTools.image!.take(4), [0x89, 0x50, 0x4E, 0x47]);
+    expect(button, findsOneWidget);
+  });
+
   testWidgets('QRIS pembayaran ditandai beda dari QR parkir, dan ditolak saat cek saldo', (tester) async {
     final env = TestEnv();
     FakeGateway(env);
