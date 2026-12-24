@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart' hide QrImage;
 import 'package:qr_flutter/qr_flutter.dart' as qr_lib show QrImage;
 import 'package:screen_brightness/screen_brightness.dart';
 
 import '../core/api_exception.dart';
+import 'plate_input.dart';
 import 'theme.dart';
 
 enum Tone { success, info, warning, error }
@@ -234,7 +234,7 @@ class PlateField extends StatelessWidget {
     this.enabled = true,
   });
 
-  final TextEditingController controller;
+  final PlateController controller;
   final VoidCallback onSubmitted;
   final ValueChanged<String>? onChanged;
   final bool enabled;
@@ -250,16 +250,15 @@ class PlateField extends StatelessWidget {
       enabled: enabled,
       autofocus: true,
       autocorrect: false,
-      enableSuggestions: false,
+      // Bukan enableSuggestions: false. Di Android itu menjadi tipe "visible password", dan
+      // keyboard bisa mengabaikan textCapitalization.
+      enableIMEPersonalizedLearning: false,
       textAlign: TextAlign.center,
       textCapitalization: TextCapitalization.characters,
       textInputAction: TextInputAction.done,
       style: _plateStyle,
       cursorColor: Colors.black,
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(12),
-        TextInputFormatter.withFunction((_, v) => v.copyWith(text: v.text.toUpperCase())),
-      ],
+      inputFormatters: plateInputFormatters,
       decoration: InputDecoration(
         hintText: 'N 1234 AB',
         hintStyle: _plateStyle.copyWith(color: Colors.black26),
@@ -473,3 +472,24 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
       ),
     ) ??
     false;
+
+/// Tap di luar kolom isian menutup keyboard. Bawaan Flutter di HP membiarkannya terbuka.
+/// Pindah ke kolom isian lain tidak menutup keyboard.
+class DismissKeyboardOnTapOutside extends StatelessWidget {
+  const DismissKeyboardOnTapOutside({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Actions(
+        actions: {
+          EditableTextTapOutsideIntent: CallbackAction<EditableTextTapOutsideIntent>(
+            onInvoke: (intent) {
+              intent.focusNode.unfocus();
+              return null;
+            },
+          ),
+        },
+        child: child,
+      );
+}

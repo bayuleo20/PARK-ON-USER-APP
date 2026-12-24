@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/plate_input.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
@@ -87,7 +88,7 @@ class AddVehicleScreen extends StatefulWidget {
 }
 
 class _AddVehicleScreenState extends State<AddVehicleScreen> with _AddWallet {
-  final _plate = TextEditingController();
+  final _plate = PlateController();
   VehicleType? _type;
 
   @override

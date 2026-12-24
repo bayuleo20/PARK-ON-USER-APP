@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/plate_input.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
@@ -25,7 +26,7 @@ const _maxDaysAhead = 30;
 const _maxLocationsShown = 30;
 
 class _BuyTicketScreenState extends State<BuyTicketScreen> {
-  final _plate = TextEditingController();
+  final _plate = PlateController();
   int _step = 0;
   String _search = '';
   List<ParkingLocation>? _locations;
