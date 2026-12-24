@@ -1,12 +1,16 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:park_on_user/app/code_input.dart';
 import 'package:park_on_user/app/qris_view.dart';
+import 'package:park_on_user/app/ticket_card.dart';
 import 'package:park_on_user/app/widgets.dart';
 import 'package:park_on_user/data/card_controller.dart';
 import 'package:park_on_user/data/models.dart';
+import 'package:park_on_user/data/parking_watch.dart';
 import 'package:park_on_user/features/tickets/ticket_screen.dart';
 
 import 'helpers.dart';
@@ -270,37 +274,94 @@ void main() {
     expect(find.text('Kartu terhubung ke N 1234 AB. Saldo Rp80.000.'), findsOneWidget);
   });
 
-  testWidgets('undang, keluarkan anggota, dan pakai kode undangan', (tester) async {
-    final members = [memberJson('m1', owner: true, you: true), memberJson('m2')];
-    final env = TestEnv()..me = meJson([walletJson(members: members)]);
+  testWidgets('tambah anggota: undang, langsung ketahuan saat bergabung, lalu keluarkan', (tester) async {
+    final env = TestEnv();
     env
       ..on('POST /v1/user/wallets/v1/invitations',
           (_) => jsonResp(201, {'code': 'K7Q2-M9XT-4H', 'expires_at': '2026-12-23T02:00:00Z'}))
       ..on('DELETE /v1/user/wallets/v1/members/m2', (_) {
         env.me = meJson([walletJson()]);
         return http.Response('', 204);
-      })
-      ..on('POST /v1/user/invitations/accept', (_) => jsonResp(200, walletJson(owner: false, members: members)));
+      });
     await env.login();
     await env.pumpApp(tester);
-    expect(find.text('Saldo bersama (2 orang)'), findsOneWidget);
-    await tap(tester, 'Kelola');
-    await tap(tester, 'Undang orang lain');
+    // Belum ada anggota: langsung ke undangan.
+    await tap(tester, 'Tambah anggota');
     expect(find.text('K7Q2-M9XT-4H'), findsOneWidget);
-    await tap(tester, 'Bagikan kode');
+    await tap(tester, 'Kirim undangan');
     expect(env.qrTools.shared.single, contains('K7Q2-M9XT-4H'));
-    await back(tester);
+    await tester.pump(ParkingPoller.interval);
+    await tester.pumpAndSettle();
+    expect(find.text('Anggota bertambah'), findsNothing);
+    env.me = meJson([
+      walletJson(members: [memberJson('m1', owner: true, you: true), memberJson('m2')]),
+    ]);
+    await tester.pump(ParkingPoller.interval);
+    await tester.pumpAndSettle();
+    expect(find.text('Anggota bertambah'), findsOneWidget);
+    expect(find.textContaining('m2***@contoh.com'), findsOneWidget);
+    await tap(tester, 'Selesai');
+    expect(find.text('Saldo bersama (2 orang)'), findsOneWidget);
+    await tap(tester, '2 anggota');
     await tap(tester, 'Keluarkan');
     await tap(tester, 'Keluarkan');
     expect(env.callsTo('DELETE /v1/user/wallets/v1/members/m2'), hasLength(1));
-    expect(find.text('Pemakai saldo (1 dari 10)'), findsOneWidget);
-    await back(tester);
-    await tap(tester, 'Tambah kendaraan atau kartu');
-    await tap(tester, 'Pakai kode undangan');
-    await tester.enterText(find.byType(TextField), 'k7q2-m9xt-4h');
+    expect(find.text('Keluarkan'), findsNothing);
+  });
+
+  testWidgets('undangan gagal dibuat: pesannya tampil dan tombolnya bisa dicoba lagi', (tester) async {
+    final env = TestEnv()
+      ..on('POST /v1/user/wallets/v1/invitations',
+          (_) => apiError(409, 'member_limit_reached', 'anggota sudah penuh'));
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Tambah anggota');
+    expect(find.textContaining('nggota sudah penuh'), findsOneWidget);
+    expect(find.text('Tambah anggota'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('gabung saldo bersama: tempel pesan undangan, lalu buat QR sendiri', (tester) async {
+    final shared = walletJson(
+      owner: false,
+      qrActive: false,
+      members: [memberJson('m0', owner: true), memberJson('m1', you: true)],
+    );
+    final env = TestEnv()..me = meJson([]);
+    env
+      ..on('POST /v1/user/invitations/accept', (_) {
+        env.me = meJson([shared]);
+        return jsonResp(200, shared);
+      })
+      ..on('POST /v1/user/wallets/v1/qr', (_) => jsonResp(200, qrBody('PV1.anggota')));
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? {'text': 'Pakai saldo parkir Park-On saya.\n\nKode undangan: k7q2-m9xt-4h\n\nBuka Park-On'}
+          : null,
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await env.login();
+    await env.pumpApp(tester);
+    await tap(tester, 'Gabung saldo bersama');
     await tap(tester, 'Gabung');
-    expect(env.callsTo('POST /v1/user/invitations/accept').single.body, '{"code":"K7Q2-M9XT-4H"}');
-    expect(find.text('Kendaraan saya'), findsOneWidget);
+    expect(find.textContaining('10 huruf dan angka'), findsOneWidget);
+    await tap(tester, 'Tempel kode');
+    await tap(tester, 'Gabung');
+    expect(env.callsTo('POST /v1/user/invitations/accept').single.body, '{"code":"K7Q2M9XT4H"}');
+    expect(find.text('Anda sudah bergabung'), findsOneWidget);
+    await tap(tester, 'Buat QR kendaraan saya');
+    expect(env.callsTo('POST /v1/user/wallets/v1/qr'), hasLength(1));
+    expect(find.byType(VehicleQrCard), findsOneWidget);
+    await back(tester);
+    expect(find.text('2 anggota'), findsOneWidget);
+  });
+
+  test('kode undangan dibaca dari ketikan maupun seluruh pesan', () {
+    expect(cleanInvitationCode('k7q2 m9xt 4h'), 'K7Q2M9XT4H');
+    expect(cleanInvitationCode('K7Q2-M9XT-4H'), 'K7Q2M9XT4H');
+    expect(cleanInvitationCode('Pakai saldo saya. Kode undangan: K7Q2-M9XT-4H\nBuka'), 'K7Q2M9XT4H');
+    expect(cleanInvitationCode('k7'), 'K7');
   });
 
   testWidgets('anggota tidak bisa memblokir kartu, tetapi bisa keluar', (tester) async {
@@ -316,7 +377,7 @@ void main() {
     await env.pumpApp(tester);
     await tap(tester, 'Kelola');
     expect(find.text('Blokir'), findsNothing);
-    expect(find.text('Undang orang lain'), findsNothing);
+    expect(find.text('Tambah anggota'), findsNothing);
     await tap(tester, 'Keluar dari saldo ini');
     await tap(tester, 'Keluar');
     expect(find.textContaining('Belum ada kendaraan'), findsOneWidget);

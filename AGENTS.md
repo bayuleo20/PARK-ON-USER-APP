@@ -59,7 +59,10 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
   `enableSuggestions: false` di kolom plat; alasannya ada di kode. Tap di luar kolom menutup keyboard di semua layar
   (`DismissKeyboardOnTapOutside`).
 - Bahasa awam dan sapaan "Anda". "QR plat" ditulis "QR kendaraan". Peringatan wajib checkout memakai `CheckoutNotice`.
-- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan mengatur anggota ada di layar "Kelola".
+- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan keluar dari saldo ada di layar "Kelola".
+- Anggota saldo bersama (Bayu, 2026-12-24) diatur dari kartu kendaraan, bukan dari Kelola. Undangan berupa kode yang dikirim
+  sebagai teks; jangan dibuat QR, supaya tidak tertukar dengan QR kendaraan dan QRIS. Setelah bergabung, anggota langsung
+  diarahkan membuat QR kendaraan sendiri.
 - Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.
 
 ## Status parkir dan jenis QR (Bayu, 2026-12-24)
