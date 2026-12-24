@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/plate_input.dart';
@@ -11,6 +10,7 @@ import '../../core/format.dart';
 import '../../data/account_controller.dart';
 import '../../data/models.dart';
 import '../card/card_tap_panel.dart';
+import 'join_screens.dart';
 
 /// Tiga cara menambah kendaraan ke akun.
 class AddChoices extends StatelessWidget {
@@ -37,8 +37,8 @@ class AddChoices extends StatelessWidget {
         ),
         ChoiceCard(
           icon: Icons.group_add_outlined,
-          title: 'Pakai kode undangan',
-          text: 'Ikut memakai saldo keluarga atau teman.',
+          title: 'Gabung saldo bersama',
+          text: 'Punya kode undangan dari keluarga atau teman?',
           onTap: () => open(const JoinScreen()),
         ),
       ],
@@ -192,57 +192,6 @@ class _LinkCardScreenState extends State<LinkCardScreen> with _AddWallet {
               'Kartu tetap bisa dipakai seperti biasa. Satu kartu hanya bisa terhubung ke satu akun; '
               'orang lain bisa ikut memakai saldonya lewat undangan.',
             ),
-          ],
-        ),
-      );
-}
-
-class JoinScreen extends StatefulWidget {
-  const JoinScreen({super.key});
-
-  @override
-  State<JoinScreen> createState() => _JoinScreenState();
-}
-
-class _JoinScreenState extends State<JoinScreen> with _AddWallet {
-  final _code = TextEditingController();
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _join() async {
-    final code = _code.text.trim();
-    if (code.isEmpty) return setState(() => error = 'Isi kode undangan.');
-    await submit((a) => a.acceptInvitation(code), (w) => 'Anda sekarang bisa memakai saldo ${w.plate}.');
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Pakai kode undangan')),
-        body: PageBody(
-          children: [
-            const Text('Minta kode dari pemilik saldo. Pemilik membuatnya di menu Kelola.'),
-            TextField(
-              controller: _code,
-              autofocus: true,
-              enabled: !busy,
-              autocorrect: false,
-              enableSuggestions: false,
-              textCapitalization: TextCapitalization.characters,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 2),
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(20),
-                TextInputFormatter.withFunction((_, v) => v.copyWith(text: v.text.toUpperCase())),
-              ],
-              decoration: const InputDecoration(labelText: 'Kode undangan', hintText: 'K7Q2-M9XT-4H'),
-              onSubmitted: (_) => _join(),
-            ),
-            if (error != null) StatusBanner(tone: Tone.error, title: error!),
-            BusyButton(label: 'Gabung', busy: busy, onPressed: _join),
           ],
         ),
       );

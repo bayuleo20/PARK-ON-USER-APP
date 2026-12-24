@@ -15,6 +15,7 @@ import '../../core/format.dart';
 import '../../data/models.dart';
 import 'add_screens.dart';
 import 'manage_screen.dart';
+import 'members_screen.dart';
 import 'topup_screen.dart';
 import 'vehicle_qr_screen.dart';
 
@@ -193,6 +194,8 @@ class _WalletCardState extends State<_WalletCard> {
               primary: false,
               onPressed: () => _open(TopupScreen.vehicle(Services.of(context).account, v)),
             ),
+            const SizedBox(height: 8),
+            MembersRow(v),
             TextButton(onPressed: () => _open(ManageScreen(walletId: v.id)), child: const Text('Kelola')),
           ],
         ),

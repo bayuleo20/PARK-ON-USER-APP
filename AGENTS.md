@@ -26,8 +26,8 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Petugas tidak menerima tunai. Jangan menulis teks yang menyuruh membayar tunai ke petugas.
 - Isi saldo dan karcis dibayar dengan QRIS Midtrans atau dummy, mengikuti backend. App harus jalan dengan keduanya.
   Lunas atau tidaknya hanya ditentukan server. Catatan "Uji coba" dihapus saat Park-On menerima uang sungguhan.
-- Beranda sebelum masuk (Bayu, 2026-12-24): gambar parkir dengan tombol "Beli karcis", lalu "Cek saldo", "Isi saldo", dan
-  "Masuk atau daftar". Karcis, cek saldo, dan isi saldo bisa tanpa masuk.
+- Beranda sebelum masuk (Bayu, 2026-12-24): gambar parkir dengan tombol "Beli karcis", lalu "Cek saldo", "Isi saldo", "Masuk atau daftar",
+  dan "Gabung saldo bersama" (kode undangan dulu, lalu masuk, lalu bergabung otomatis). Karcis, cek saldo, dan isi saldo bisa tanpa masuk.
   Pengguna yang sudah masuk langsung ke tab Kendaraan.
 - OTP lewat email. Selama backend memakai penyedia dummy, kodenya tampil di layar.
 
@@ -59,7 +59,10 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
   `enableSuggestions: false` di kolom plat; alasannya ada di kode. Tap di luar kolom menutup keyboard di semua layar
   (`DismissKeyboardOnTapOutside`).
 - Bahasa awam dan sapaan "Anda". "QR plat" ditulis "QR kendaraan". Peringatan wajib checkout memakai `CheckoutNotice`.
-- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan mengatur anggota ada di layar "Kelola".
+- Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan keluar dari saldo ada di layar "Kelola".
+- Anggota saldo bersama (Bayu, 2026-12-24) diatur dari kartu kendaraan, bukan dari Kelola. Undangan berupa kode yang dikirim
+  sebagai teks; jangan dibuat QR, supaya tidak tertukar dengan QR kendaraan dan QRIS. Setelah bergabung, anggota langsung
+  diarahkan membuat QR kendaraan sendiri.
 - Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.
 
 ## Status parkir dan jenis QR (Bayu, 2026-12-24)
