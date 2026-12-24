@@ -7,26 +7,46 @@ import '../../app/theme.dart';
 import '../../app/ticket_card.dart';
 import '../../app/widgets.dart';
 
-/// Pengenalan fitur saat app pertama kali dibuka: tiga slide yang bisa digeser atau dilewati.
+/// Untungnya mendaftar, tampil saat app pertama kali dibuka: tiga slide yang bisa digeser atau dilewati.
+///
+/// Bayar sekali untuk banyak lokasi juga berlaku untuk karcis, jadi jangan ditulis "hanya untuk yang daftar".
+/// Syaratnya (pengelola dan daerah sama, keluar tercatat) wajib ikut tertulis.
 ///
 /// Ketiganya berada di satu jalan yang sama; motor maju setiap kali slide digeser. Plat dan saldo di gambar hanya
 /// contoh, jadi tidak dibacakan pembaca layar dan QR-nya berupa ikon yang tidak bisa dipindai.
 class IntroScreen extends StatefulWidget {
-  const IntroScreen({super.key, required this.onDone});
+  const IntroScreen({super.key, required this.onRegister, required this.onSkip});
 
-  /// Dipanggil dari "Mulai" maupun "Lewati".
-  final VoidCallback onDone;
+  final VoidCallback onRegister;
+
+  /// Lanjut ke beranda tanpa mendaftar.
+  final VoidCallback onSkip;
 
   @override
   State<IntroScreen> createState() => _IntroScreenState();
 }
 
-typedef _Slide = ({String title, String text, Widget art});
+typedef _Slide = ({String title, String text, String? note, Widget art});
 
 const List<_Slide> _slides = [
-  (title: 'Beli karcis dari HP', text: 'Tanpa daftar. Bayar sekali, berlaku seharian.', art: _TicketArt()),
-  (title: 'Parkir pakai QR kendaraan', text: 'Isi saldo, lalu tunjukkan QR saat masuk dan keluar.', art: _VehicleArt()),
-  (title: 'Satu saldo untuk sekeluarga', text: 'Undang anggota. Setiap orang punya QR sendiri.', art: _SharedArt()),
+  (
+    title: 'Bayar sekali, parkir seharian',
+    text: 'Daftar, lalu pindah-pindah lokasi di hari yang sama tanpa bayar lagi.',
+    note: 'Di daerah dan pengelola yang sama, asal keluar dicatat petugas.',
+    art: _PlacesArt(),
+  ),
+  (
+    title: 'Tap kartu atau tunjukkan QR',
+    text: 'Saldo terpotong otomatis. Tidak perlu beli karcis lagi.',
+    note: null,
+    art: _VehicleArt(),
+  ),
+  (
+    title: 'Satu saldo untuk sekeluarga',
+    text: 'Undang anggota. Setiap orang punya QR sendiri.',
+    note: null,
+    art: _SharedArt(),
+  ),
 ];
 
 class _IntroScreenState extends State<IntroScreen> {
@@ -49,26 +69,30 @@ class _IntroScreenState extends State<IntroScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: LayoutBuilder(
-          builder: (context, box) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _scene(context)),
-              // Huruf sangat besar: teks digulir, tombol dan gambar tetap terlihat.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight * .7),
-                child: SafeArea(top: false, child: _panel(context)),
-              ),
-            ],
+    body: LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: LayoutBuilder(builder: (_, scene) => _scene(scene.maxHeight))),
+          // Huruf sangat besar: teks digulir, tombol dan gambar tetap terlihat.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * .7),
+            child: SafeArea(top: false, child: _panel(context)),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
-  Widget _scene(BuildContext context) => ColoredBox(
-        color: ParkOnColors.brand,
-        child: Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _StreetPainter(_pages))),
+  /// Layar kecil hanya muat salah satu: gambar slide, atau motor saja kalau huruf HP sangat besar.
+  Widget _scene(double height) {
+    final art = height > 180, bike = height > 340 || !art;
+    return ColoredBox(
+      color: ParkOnColors.brand,
+      child: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _StreetPainter(_pages))),
+          if (bike)
             Positioned(
               left: 0,
               right: 0,
@@ -79,56 +103,45 @@ class _IntroScreenState extends State<IntroScreen> {
                 child: const Icon(Icons.two_wheeler, size: 76, color: Colors.white),
               ),
             ),
-            SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
-                    child: Row(
-                      children: [
-                        const ParkOnLogo(onDark: true),
-                        const Spacer(),
-                        // Tempatnya tetap ada di slide terakhir supaya gambar tidak bergeser.
-                        Visibility.maintain(
-                          visible: !_last,
-                          child: TextButton(
-                            style: TextButton.styleFrom(foregroundColor: Colors.white),
-                            onPressed: _last ? null : widget.onDone,
-                            child: const Text('Lewati'),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Align(alignment: Alignment.centerLeft, child: ParkOnLogo(onDark: true)),
+                ),
+                Expanded(
+                  child: PageView(
+                    controller: _pages,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    children: [
+                      for (final s in _slides)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(24, 4, 24, _StreetPainter.road + (bike ? 60 : 12)),
+                          child: ExcludeSemantics(
+                            child: !art
+                                ? null
+                                : MediaQuery.withNoTextScaling(
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxHeight: 350),
+                                        child: FittedBox(child: s.art),
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
-                  Expanded(
-                    child: PageView(
-                      controller: _pages,
-                      onPageChanged: (i) => setState(() => _index = i),
-                      children: [
-                        for (final s in _slides)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(24, 8, 24, _StreetPainter.road + 60),
-                            child: ExcludeSemantics(
-                              child: MediaQuery.withNoTextScaling(
-                                child: Center(
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxHeight: 350),
-                                    child: FittedBox(child: s.art),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _panel(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -139,7 +152,7 @@ class _IntroScreenState extends State<IntroScreen> {
         if (v.abs() > 100) _go(_index + (v < 0 ? 1 : -1));
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,6 +174,7 @@ class _IntroScreenState extends State<IntroScreen> {
                             children: [
                               Text(s.title, style: text.headlineSmall),
                               Text(s.text, style: text.bodyMedium?.copyWith(fontSize: 18)),
+                              if (s.note case final note?) Note(note),
                             ],
                           ),
                         ),
@@ -169,10 +183,15 @@ class _IntroScreenState extends State<IntroScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             _Dots(index: _index, count: _slides.length),
-            const SizedBox(height: 20),
-            BusyButton(label: _last ? 'Mulai' : 'Lanjut', onPressed: _last ? widget.onDone : () => _go(_index + 1)),
+            const SizedBox(height: 16),
+            BusyButton(
+              label: _last ? 'Daftar sekarang' : 'Lanjut',
+              onPressed: _last ? widget.onRegister : () => _go(_index + 1),
+            ),
+            const SizedBox(height: 4),
+            TextButton(onPressed: widget.onSkip, child: Text(_last ? 'Nanti saja' : 'Lewati')),
           ],
         ),
       ),
@@ -190,25 +209,25 @@ class _Dots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Slide ${index + 1} dari $count',
-        child: Row(
-          spacing: 8,
-          children: [
-            for (var i = 0; i < count; i++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: i == index ? 28 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: i == index
-                      ? ParkOnColors.accent
-                      : Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .35),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-          ],
-        ),
-      );
+    label: 'Slide ${index + 1} dari $count',
+    child: Row(
+      spacing: 8,
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: i == index ? 28 : 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: i == index
+                  ? ParkOnColors.accent
+                  : Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .35),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Jalan yang sama dengan `ParkingScene`, selebar layar. Gedung dan marka bergeser mengikuti slide.
@@ -226,9 +245,9 @@ class _StreetPainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    // Di bawah tombol Lewati supaya tulisannya terbaca; layar yang terlalu pendek tanpa matahari.
-    if (h > 260) {
-      canvas.drawCircle(Offset(w * .82, math.max(148, h * .27)), 44, Paint()..color = ParkOnColors.accent);
+    // Layar yang terlalu pendek tanpa matahari.
+    if (h > 340) {
+      canvas.drawCircle(Offset(w * .82, math.max(120, h * .25)), 44, Paint()..color = ParkOnColors.accent);
     }
     final building = Paint()..color = Colors.white.withValues(alpha: .10);
     const blocks = [(64.0, .34), (84.0, .56), (58.0, .42), (92.0, .66), (70.0, .48), (80.0, .60)];
@@ -267,56 +286,175 @@ const _artTitle = TextStyle(
 const _artLabel = TextStyle(fontSize: 14, color: Color(0xFF55617A));
 const _parkingQr = Icon(Icons.qr_code_2, size: 132, color: ParkOnColors.ink);
 
-/// Karcis kertas: judul dan plat, garis sobek, lalu QR.
-class _TicketArt extends StatelessWidget {
-  const _TicketArt();
+/// Tiga lokasi dalam sehari: hanya yang pertama dibayar. Tarif contoh: motor di Kabupaten Malang.
+class _PlacesArt extends StatelessWidget {
+  const _PlacesArt();
 
   @override
-  Widget build(BuildContext context) => Transform.rotate(
-        angle: -.05,
-        child: const SizedBox(
-          width: 230,
-          child: PerforatedCard(
-            color: Colors.white,
-            top: Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 18),
-              child: Column(
-                spacing: 12,
-                children: [Text('Karcis parkir', style: _artTitle), PlateView('N 1234 AB')],
-              ),
-            ),
-            bottom: Padding(padding: EdgeInsets.symmetric(vertical: 10), child: _parkingQr),
-          ),
+  Widget build(BuildContext context) => const SizedBox(
+    width: 300,
+    child: PerforatedCard(
+      color: Colors.white,
+      top: Padding(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Hari ini', style: _artTitle),
+            Text('Bayar 1x', style: _artTitle),
+          ],
         ),
-      );
+      ),
+      bottom: Padding(
+        padding: EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Column(
+          spacing: 14,
+          children: [
+            _Place('Pasar', '08.00', 'Rp2.000'),
+            _Place('Alun-alun', '11.30', 'Rp0', free: true),
+            _Place('Pertokoan', '16.00', 'Rp0', free: true),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
-/// HP yang menampilkan saldo dan QR kendaraan.
+class _Place extends StatelessWidget {
+  const _Place(this.name, this.time, this.price, {this.free = false});
+
+  final String name;
+  final String time;
+  final String price;
+  final bool free;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 12,
+    children: [
+      // Rambu parkir.
+      Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: ParkOnColors.brand, borderRadius: BorderRadius.circular(10)),
+        child: const Text(
+          'P',
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 26,
+            height: 1,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+      ),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              name,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: ParkOnColors.ink),
+            ),
+            Text(time, style: _artLabel),
+          ],
+        ),
+      ),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: free ? ParkOnColors.successSoft : ParkOnColors.accent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          price,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: free ? ParkOnColors.success : ParkOnColors.ink,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Kartu Park-On di depan HP yang menampilkan saldo dan QR kendaraan.
 class _VehicleArt extends StatelessWidget {
   const _VehicleArt();
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 210,
-        padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
-        decoration: BoxDecoration(color: ParkOnColors.ink, borderRadius: BorderRadius.circular(30)),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-          child: const Column(
-            children: [
-              Text('Saldo parkir', style: _artLabel),
-              Text('Rp50.000', style: TextStyle(
-                fontFamily: 'PlusJakartaSans', fontSize: 26, fontWeight: FontWeight.w700, color: ParkOnColors.brand,
-              )),
-              SizedBox(height: 10),
-              PlateView('N 1234 AB'),
-              SizedBox(height: 6),
-              _parkingQr,
-            ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 310,
+    height: 340,
+    child: Stack(
+      children: [
+        Positioned(
+          right: 0,
+          child: Container(
+            width: 206,
+            padding: const EdgeInsets.fromLTRB(8, 22, 8, 8),
+            decoration: BoxDecoration(color: ParkOnColors.ink, borderRadius: BorderRadius.circular(30)),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+              child: const Column(
+                children: [
+                  Text('Saldo parkir', style: _artLabel),
+                  Text(
+                    'Rp50.000',
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: ParkOnColors.brand,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  _parkingQr,
+                  SizedBox(height: 62),
+                ],
+              ),
+            ),
           ),
         ),
-      );
+        Positioned(
+          left: 4,
+          bottom: 0,
+          child: Transform.rotate(
+            angle: -.12,
+            child: Container(
+              width: 178,
+              height: 112,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: ParkOnColors.accent,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white, width: 3),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Kartu parkir', style: _artTitle),
+                  Text(
+                    'N 1234 AB',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1,
+                      color: ParkOnColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Satu kartu saldo dengan tiga orang, masing-masing memegang QR.
@@ -325,33 +463,39 @@ class _SharedArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-        width: 290,
-        child: PerforatedCard(
-          color: Colors.white,
-          top: Padding(
-            padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
-            child: Column(
-              children: [
-                Text('Saldo bersama', style: _artLabel),
-                Text('Rp50.000', style: TextStyle(
-                  fontFamily: 'PlusJakartaSans', fontSize: 34, fontWeight: FontWeight.w700, color: ParkOnColors.brand,
-                )),
-              ],
+    width: 290,
+    child: PerforatedCard(
+      color: Colors.white,
+      top: Padding(
+        padding: EdgeInsets.fromLTRB(16, 18, 16, 18),
+        child: Column(
+          children: [
+            Text('Saldo bersama', style: _artLabel),
+            Text(
+              'Rp50.000',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                color: ParkOnColors.brand,
+              ),
             ),
-          ),
-          bottom: Padding(
-            padding: EdgeInsets.fromLTRB(20, 20, 20, 18),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _Member('Ibu', ParkOnColors.brand, Colors.white),
-                _Member('Ayah', ParkOnColors.accent, ParkOnColors.ink),
-                _Member('Kakak', ParkOnColors.brandLight, ParkOnColors.brandDark),
-              ],
-            ),
-          ),
+          ],
         ),
-      );
+      ),
+      bottom: Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 18),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _Member('Ibu', ParkOnColors.brand, Colors.white),
+            _Member('Ayah', ParkOnColors.accent, ParkOnColors.ink),
+            _Member('Kakak', ParkOnColors.brandLight, ParkOnColors.brandDark),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Member extends StatelessWidget {
@@ -363,11 +507,18 @@ class _Member extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        spacing: 6,
-        children: [
-          CircleAvatar(radius: 28, backgroundColor: color, child: Icon(Icons.person_outline, size: 32, color: onColor)),
-          Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ParkOnColors.ink)),
-          const Icon(Icons.qr_code_2, size: 48, color: ParkOnColors.ink),
-        ],
-      );
+    spacing: 6,
+    children: [
+      CircleAvatar(
+        radius: 28,
+        backgroundColor: color,
+        child: Icon(Icons.person_outline, size: 32, color: onColor),
+      ),
+      Text(
+        name,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ParkOnColors.ink),
+      ),
+      const Icon(Icons.qr_code_2, size: 48, color: ParkOnColors.ink),
+    ],
+  );
 }
