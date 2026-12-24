@@ -23,6 +23,16 @@ const _faq = [
         'Setelah itu buat QR baru.',
   ),
   (
+    'Apa bedanya QRIS dan QR parkir?',
+    'QRIS berlogo QRIS dan dipakai untuk membayar lewat aplikasi bank atau e-wallet. QR karcis (bergambar karcis) '
+        'dan QR kendaraan (berkepala biru) untuk ditunjukkan ke petugas saat masuk dan keluar. Keduanya tidak bisa ditukar.',
+  ),
+  (
+    'Bagaimana saya tahu sudah tercatat masuk atau keluar?',
+    'Biarkan layar QR terbuka. Setelah petugas mencatat, layar berganti hijau "Berhasil masuk" atau biru '
+        '"Berhasil keluar". Selama parkir, kendaraan atau karcis Anda bertanda "Sedang parkir".',
+  ),
+  (
     'Sinyal di lokasi parkir lemah.',
     'QR kendaraan dan karcis yang pernah dibuka di HP ini tetap tampil tanpa sinyal. Tunjukkan saja ke petugas.',
   ),

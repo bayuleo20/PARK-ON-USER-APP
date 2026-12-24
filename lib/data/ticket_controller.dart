@@ -30,6 +30,7 @@ class TicketController extends ChangeNotifier {
   late final _orders = PaymentOrders(_store, 'ticket.orders');
 
   List<SavedTicket> _all = [];
+  final _statuses = <String, TicketStatus>{};
 
   /// Karcis yang QRIS-nya belum selesai dibayar.
   List<PaymentOrder> get orders => _orders.items;
@@ -158,8 +159,27 @@ class TicketController extends ChangeNotifier {
     return ticket;
   }
 
-  Future<TicketStatus> status(String qr) async =>
-      TicketStatus.fromJson((await _transport.send('POST', '/v1/public/tickets/view', body: {'qr': qr}))!);
+  Future<TicketStatus> status(String qr) async {
+    final s = TicketStatus.fromJson((await _transport.send('POST', '/v1/public/tickets/view', body: {'qr': qr}))!);
+    _statuses[qr] = s;
+    notifyListeners();
+    return s;
+  }
+
+  /// Status terakhir yang diterima sejak app dibuka, untuk daftar karcis.
+  TicketStatus? knownStatus(SavedTicket t) => _statuses[t.qr];
+
+  /// Perbarui status karcis hari ini, supaya daftar karcis menunjukkan kendaraan yang sedang parkir.
+  Future<void> refreshToday() async {
+    final today = _clock();
+    for (final t in upcoming.where((t) => daysBetween(today, t.useDate) == 0)) {
+      try {
+        await status(t.qr);
+      } on ApiFailure {
+        // Daftar tetap tampil tanpa status; layar karcis menampilkan sebabnya.
+      }
+    }
+  }
 }
 
 /// Server menjawab, tetapi karcis tidak dijual (lokasi tidak aktif, tarif belum ada, dst.).

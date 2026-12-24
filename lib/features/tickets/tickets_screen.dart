@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/qris_view.dart';
 import '../../app/services.dart';
+import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
@@ -75,19 +76,32 @@ class TicketTile extends StatelessWidget {
   final SavedTicket ticket;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: ListTile(
-          minTileHeight: 72,
-          leading: const Icon(Icons.qr_code_2, size: 36),
-          title: Text(ticket.plate, style: Theme.of(context).textTheme.titleLarge),
-          subtitle: Text(
-            [dayLabel(ticket.useDate, Services.of(context).clock()), ?ticket.areaName].join(' · '),
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => unawaited(
-            Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TicketScreen(ticket: ticket))),
-          ),
+  Widget build(BuildContext context) {
+    final session = Services.of(context).tickets.knownStatus(ticket)?.session;
+    return Card(
+      child: ListTile(
+        minTileHeight: 72,
+        leading: const Icon(Icons.confirmation_number_outlined, size: 36),
+        title: Text(ticket.plate, style: Theme.of(context).textTheme.titleLarge),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [dayLabel(ticket.useDate, Services.of(context).clock()), ?ticket.areaName].join(' · '),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (session != null && session.isActive)
+              Text(
+                'Sedang parkir di ${session.locationName}',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.tones.success),
+              ),
+          ],
         ),
-      );
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => unawaited(
+          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TicketScreen(ticket: ticket))),
+        ),
+      ),
+    );
+  }
 }

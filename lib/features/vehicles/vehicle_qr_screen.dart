@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parking_result.dart';
+import '../../app/parking_status.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../data/models.dart';
+import '../../data/parking_watch.dart';
 
 /// QR kendaraan (di API: QR plat), pengganti kartu. QR yang tersimpan di HP langsung digambar tanpa
-/// menunggu server, lalu dicocokkan dengan server.
+/// menunggu server, lalu dicocokkan dengan server. Selama layar terbuka, status parkir dipantau supaya
+/// pengguna langsung melihat "Berhasil masuk" atau "Berhasil keluar" setelah petugas mencatatnya.
 class VehicleQrScreen extends StatefulWidget {
   const VehicleQrScreen({super.key, required this.wallet});
 
@@ -22,11 +26,31 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
   late String? _qr = Services.of(context).account.cachedQr(widget.wallet.id);
   bool _inactive = false;
   ApiFailure? _error;
+  final _watch = ParkingWatch();
+  late final ParkingPoller _poller;
+  ParkingEvent? _event;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+    _poller = ParkingPoller(_checkParking);
+  }
+
+  @override
+  void dispose() {
+    _poller.dispose();
+    super.dispose();
+  }
+
+  Wallet get _wallet => Services.of(context).account.account?.wallet(widget.wallet.id) ?? widget.wallet;
+
+  Future<void> _checkParking() async {
+    final account = Services.of(context).account;
+    await account.refresh();
+    if (!mounted || account.error != null) return;
+    final event = _watch.update(_wallet.session);
+    setState(() => _event = event ?? _event);
   }
 
   Future<void> _load() async {
@@ -60,6 +84,20 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
   Widget build(BuildContext context) {
     final qr = _qr;
     final error = _error;
+    final wallet = _wallet;
+    final session = wallet.session;
+    final event = _event;
+    if (event != null && session != null) {
+      return ParkingResultPage(
+        key: ValueKey(event),
+        event: event,
+        session: session,
+        plate: wallet.plate,
+        type: wallet.type,
+        balance: wallet.balance,
+        onShowQr: () => setState(() => _event = null),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('QR kendaraan')),
       body: PageBody(
@@ -71,7 +109,8 @@ class _VehicleQrScreenState extends State<VehicleQrScreen> {
               text: 'Kembali ke daftar kendaraan, lalu buat QR baru.',
             )
           else if (qr != null) ...[
-            QrPanel(qr, label: 'QR kendaraan ${widget.wallet.plate}'),
+            if (session != null && session.isActive) ParkingPanel(session),
+            VehicleQrPanel(qr, label: 'QR kendaraan ${widget.wallet.plate}'),
             Center(child: PlateView(widget.wallet.plate)),
             if (error != null)
               const StatusBanner(

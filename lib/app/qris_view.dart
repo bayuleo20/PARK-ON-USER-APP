@@ -6,15 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api_exception.dart';
 import '../core/format.dart';
 import '../data/payment_orders.dart';
+import 'qris_card.dart';
 import 'services.dart';
 import 'widgets.dart';
 
 /// Layar QRIS: tampilkan QR, pantau statusnya ke server, dan panggil [onPaid] begitu lunas.
 /// Berhasil atau tidaknya pembayaran hanya ditentukan server, tidak pernah dari tombol di layar ini.
 class QrisView extends StatefulWidget {
-  const QrisView({super.key, required this.payment, required this.onPaid, required this.onClosed});
+  const QrisView({super.key, required this.payment, required this.afterPaid, required this.onPaid, required this.onClosed});
 
   final QrisPayment payment;
+
+  /// Yang terjadi setelah lunas, supaya pembayar tahu QRIS ini bukan hasil akhirnya.
+  final String afterPaid;
 
   /// Ambil hasil akhir (karcis atau saldo) lalu ganti layar. Boleh gagal; pengguna bisa mencoba lagi.
   final Future<void> Function() onPaid;
@@ -120,9 +124,9 @@ class _QrisViewState extends State<QrisView> {
     final p = widget.payment;
     final text = Theme.of(context).textTheme;
     return [
-      const Text('Bayar dengan QRIS', textAlign: TextAlign.center),
       Text(rupiah(p.amount), textAlign: TextAlign.center, style: text.headlineMedium),
-      QrPanel(p.qrString, label: 'QRIS ${rupiah(p.amount)}'),
+      QrisCard(p.qrString, label: 'QRIS ${rupiah(p.amount)}'),
+      const Text('Scan dengan aplikasi bank atau e-wallet.', textAlign: TextAlign.center),
       if (p.expiresAt != null)
         Text(
           'Bayar sebelum pukul ${clockTime(p.expiresAt!)}',
@@ -130,7 +134,7 @@ class _QrisViewState extends State<QrisView> {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
       if (_checkError == null)
-        const StatusBanner(tone: Tone.info, title: 'Menunggu pembayaran…', text: 'Layar ini berubah sendiri setelah lunas.')
+        StatusBanner(tone: Tone.info, title: 'Menunggu pembayaran…', text: widget.afterPaid)
       else
         StatusBanner(
           tone: Tone.warning,
@@ -194,6 +198,6 @@ class PendingPaymentBanner extends StatelessWidget {
         tone: Tone.warning,
         title: title,
         text: '${formatPlate(order.plateNo)} · ${rupiah(order.payment.amount)}',
-        action: TextButton.icon(onPressed: onOpen, icon: const Icon(Icons.qr_code_2), label: const Text('Lanjutkan')),
+        action: TextButton.icon(onPressed: onOpen, icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('Lanjutkan')),
       );
 }

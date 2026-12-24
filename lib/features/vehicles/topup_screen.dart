@@ -101,7 +101,12 @@ class _TopupScreenState extends State<TopupScreen> {
             : order != null
                 ? [
                     Center(child: PlateView(widget.plate)),
-                    QrisView(payment: order.payment, onPaid: () => _finish(order), onClosed: () => _close(order)),
+                    QrisView(
+                      payment: order.payment,
+                      afterPaid: 'Setelah lunas, saldo bertambah dan layar ini berubah sendiri.',
+                      onPaid: () => _finish(order),
+                      onClosed: () => _close(order),
+                    ),
                   ]
                 : _form(context),
       ),

@@ -58,6 +58,15 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Aksi yang jarang dan berisiko (ganti/matikan QR, blokir kartu) dan mengatur anggota ada di layar "Kelola".
 - Warna dan font dari `lib/app/theme.dart`. Jangan menulis kode warna brand di layar. Cek mode terang dan gelap.
 
+## Status parkir dan jenis QR (Bayu, 2026-12-24)
+
+- Istilah dan warna sama dengan app jukir: hijau = "Berhasil masuk" dan "Sedang parkir", biru = "Berhasil keluar" dan
+  "Sudah keluar". Tulis masuk/keluar, bukan tap in/tap out.
+- Selama layar QR terbuka, `ParkingPoller` mengecek server tiap 5 detik. Hasil penuh layar (`ParkingResultPage`) hanya
+  muncul untuk perubahan setelah jawaban pertama (`ParkingWatch`). Data dari `last_session` di API.
+- Tiga bentuk QR yang tidak boleh disamakan: QRIS memakai `QrisCard` (tampilan standar ASPI, tanpa logo Park-On di
+  dalamnya; nama merchant dan NMID dibaca dari isi QRIS), karcis memakai `TicketCard`, kendaraan `VehicleQrPanel`.
+
 ## Shorebird
 
 - Patch dikirim lewat workflow Kirim patch, hanya untuk perubahan kode Dart (lihat README). Jangan memakai

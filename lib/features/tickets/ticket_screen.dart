@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parking_result.dart';
+import '../../app/parking_status.dart';
 import '../../app/services.dart';
+import '../../app/ticket_card.dart';
 import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import '../../data/parking_watch.dart';
 
 /// Judul dan penjelasan status karcis untuk pengguna.
 ({Tone tone, String title, String? text}) describeTicket(TicketStatus t, DateTime now) {
@@ -21,7 +25,7 @@ import '../../data/models.dart';
   }
   if (t.parkedLocationName != null) {
     return (
-      tone: Tone.info,
+      tone: Tone.success,
       title: 'Sedang parkir di ${t.parkedLocationName}',
       text: 'Saat keluar, tunjukkan QR ini lagi ke petugas.',
     );
@@ -39,7 +43,8 @@ import '../../data/models.dart';
   );
 }
 
-/// Karcis digital. QR digambar dari data di HP tanpa menunggu server, lalu statusnya diperbarui.
+/// Karcis digital. QR digambar dari data di HP tanpa menunggu server, lalu statusnya dipantau selama
+/// layar terbuka supaya pengguna langsung melihat hasil saat petugas mencatat masuk atau keluar.
 class TicketScreen extends StatefulWidget {
   const TicketScreen({super.key, required this.ticket});
 
@@ -50,7 +55,10 @@ class TicketScreen extends StatefulWidget {
 }
 
 class _TicketScreenState extends State<TicketScreen> {
-  late final AppLifecycleListener _lifecycle;
+  late final ParkingPoller _poller;
+  final _watch = ParkingWatch();
+  ParkingEvent? _event;
+  DateTime? _checkedAt;
   TicketStatus? _status;
   ApiFailure? _error;
   bool _loading = false;
@@ -58,30 +66,37 @@ class _TicketScreenState extends State<TicketScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_load()));
-    unawaited(_load());
+    _poller = ParkingPoller(_check);
   }
 
   @override
   void dispose() {
-    _lifecycle.dispose();
+    _poller.dispose();
     super.dispose();
   }
 
+  /// Diminta pengguna: tombolnya menampilkan putaran.
   Future<void> _load() async {
     if (_loading) return;
     setState(() => _loading = true);
+    await _check();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _check() async {
+    final services = Services.of(context);
     try {
-      final s = await Services.of(context).tickets.status(widget.ticket.qr);
+      final s = await services.tickets.status(widget.ticket.qr);
       if (!mounted) return;
+      final event = _watch.update(s.session);
       setState(() {
         _status = s;
+        _checkedAt = services.clock();
         _error = null;
+        _event = event ?? _event;
       });
     } on ApiFailure catch (e) {
       if (mounted) setState(() => _error = e);
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -92,7 +107,7 @@ class _TicketScreenState extends State<TicketScreen> {
     final rejected = error is ApiException && error.code == 'ticket_invalid';
     final status = rejected
         ? (tone: Tone.error, title: 'Karcis tidak dikenali', text: error.userMessage)
-        : error != null
+        : error != null && _status == null
             ? (
                 tone: Tone.warning,
                 title: 'Status karcis belum bisa dicek',
@@ -101,20 +116,33 @@ class _TicketScreenState extends State<TicketScreen> {
             : _status != null
                 ? describeTicket(_status!, Services.of(context).clock())
                 : (tone: Tone.info, title: 'Memeriksa status karcis…', text: null);
+    final session = rejected ? null : _status?.session;
+    final event = _event;
+    final now = Services.of(context).clock();
+    if (event != null && session != null) {
+      return ParkingResultPage(
+        key: ValueKey(event),
+        event: event,
+        session: session,
+        plate: t.plate,
+        type: t.type,
+        onShowQr: () => setState(() => _event = null),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Karcis')),
       body: PageBody(
         onRefresh: _load,
         children: [
-          StatusBanner(tone: status.tone, title: status.title, text: status.text),
-          if (!rejected) QrPanel(t.qr, label: 'QR karcis ${t.plate}'),
-          Center(child: PlateView(t.plate)),
-          Text(
-            [?t.type?.label, longDate(t.useDate)].join(' · '),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-          ),
-          if (t.areaName != null) Text('Berlaku di lokasi Park-On ${t.areaName}', textAlign: TextAlign.center),
+          if (ParkingPanel.isRelevant(session, now)) ParkingPanel(session!, showCharge: false),
+          if (session == null || !session.isActive)
+            StatusBanner(tone: status.tone, title: status.title, text: status.text),
+          if (error != null && !rejected && _checkedAt != null)
+            Note('Sinyal sedang lemah. Status ini diperiksa pukul ${clockTime(_checkedAt!)}.', center: true),
+          if (rejected)
+            Center(child: PlateView(t.plate))
+          else
+            TicketCard(qr: t.qr, plate: t.plate, type: t.type, date: longDate(t.useDate), areaName: t.areaName),
           if (status.tone != Tone.error) const CheckoutNotice.ticket(),
           BusyButton(label: 'Perbarui status', icon: Icons.refresh, primary: false, busy: _loading, onPressed: _load),
           const Note(

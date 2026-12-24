@@ -70,4 +70,11 @@ String dayLabel(DateTime d, DateTime now) => switch (daysBetween(now, d)) {
       _ => longDate(d),
     };
 
+/// "1 jam 20 menit"
+String durationText(Duration d) {
+  if (d.inMinutes < 1) return 'Kurang dari 1 menit';
+  final h = d.inHours, m = d.inMinutes % 60;
+  return [if (h > 0) '$h jam', if (m > 0) '$m menit'].join(' ');
+}
+
 String _two(int n) => n.toString().padLeft(2, '0');

@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'Lanjut');
     await tap(tester, 'Plat benar, bayar Rp2.000');
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     await back(tester);
     expect(find.text('Karcis di HP ini'), findsOneWidget);
     expect(find.text('N 77 CD'), findsOneWidget);
@@ -333,7 +333,7 @@ void main() {
     final sent = env.callsTo('POST /v1/public/topups').single.body;
     await env.pumpApp(tester);
     await tap(tester, 'Lanjutkan');
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     gateway.status = 'paid';
     await tester.pump(QrisView.pollInterval);
     await tester.pumpAndSettle();
@@ -363,11 +363,11 @@ void main() {
     await env.login();
     await env.pumpApp(tester);
     await tap(tester, 'Tampilkan QR');
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     await back(tester);
     env.offline = true;
     await tap(tester, 'Tampilkan QR');
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     expect(find.text('Sinyal sedang lemah'), findsOneWidget);
   });
 
@@ -395,7 +395,7 @@ void main() {
     await env.pumpApp(tester);
     await tap(tester, 'Isi saldo');
     await tap(tester, 'Bayar Rp50.000');
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     expect(find.text('Salin alamat QRIS'), findsOneWidget);
     await tester.pump(QrisView.pollInterval);
     expect(find.textContaining('Saldo bertambah'), findsNothing);
@@ -474,7 +474,7 @@ void main() {
     await tap(tester, 'Lanjut');
     await tap(tester, 'Plat benar, bayar Rp2.000');
     // Server status belum menjawab dengan benar (404), QR tetap tampil.
-    expect(find.byType(QrPanel), findsOneWidget);
+    expect(find.byType(QrImage), findsOneWidget);
     await back(tester);
     await tap(tester, 'Akun');
     await tap(tester, 'Keluar dari akun');

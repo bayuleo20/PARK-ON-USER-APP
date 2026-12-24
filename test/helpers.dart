@@ -156,6 +156,7 @@ Map<String, dynamic> walletJson({
   String cardStatus = 'assigned',
   bool owner = true,
   List<Map<String, dynamic>>? members,
+  Map<String, dynamic>? session,
 }) =>
     {
       'id': 'v1',
@@ -168,6 +169,7 @@ Map<String, dynamic> walletJson({
       'vehicle_type': 'motor',
       'balance': balance,
       'qr_active': qrActive,
+      'last_session': session,
       'max_cards': 3,
       'cards': [
         {'id': 'c1', 'uid_suffix': '9F3A', 'status': cardStatus, 'assigned_at': '2026-12-21T03:00:00Z'},
@@ -224,3 +226,26 @@ class FakeGateway {
 
   String status = 'pending';
 }
+
+/// Sesi parkir masuk pukul 09.00; [ended] = petugas sudah mencatat keluar pukul 10.20.
+Map<String, dynamic> sessionJson({String id = 's1', bool ended = false, int charged = 2000}) => {
+      'id': id,
+      'status': ended ? 'closed' : 'active',
+      'location_name': 'Pasar Kepanjen',
+      'started_at': DateTime(2026, 12, 22, 9).toUtc().toIso8601String(),
+      'ended_at': ended ? DateTime(2026, 12, 22, 10, 20).toUtc().toIso8601String() : null,
+      'charged_amount': charged,
+      'refunded_amount': 0,
+    };
+
+Map<String, dynamic> ticketViewJson({Map<String, dynamic>? session}) => {
+      'plate_no': 'N77CD',
+      'vehicle_type': 'motor',
+      'use_date': '2026-12-22',
+      'valid_from': DateTime(2026, 12, 22).toUtc().toIso8601String(),
+      'valid_until': DateTime(2026, 12, 23).toUtc().toIso8601String(),
+      'area_name': 'Kabupaten Malang',
+      'state': session == null ? 'unused' : 'used',
+      'parked_location_name': session?['status'] == 'active' ? session!['location_name'] : null,
+      'last_session': session,
+    };

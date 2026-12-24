@@ -1,7 +1,7 @@
 import '../core/format.dart';
 import 'payment_orders.dart';
 
-/// Model balasan API pengguna. Acuan: `api/openapi.yaml` 0.17.0 di repo PARK-ON-BACKEND.
+/// Model balasan API pengguna. Acuan: `api/openapi.yaml` 0.18.0 di repo PARK-ON-BACKEND.
 enum VehicleType {
   motor('motor', 'Motor'),
   mobil('mobil', 'Mobil'),
@@ -58,6 +58,52 @@ class WalletMember {
   final bool isYou;
 }
 
+/// Parkir terakhir satu saldo atau satu karcis (schema LastSession).
+class ParkingSession {
+  const ParkingSession({
+    required this.id,
+    required this.status,
+    required this.locationName,
+    required this.startedAt,
+    this.endedAt,
+    this.charged = 0,
+    this.refunded = 0,
+  });
+
+  /// Null jika belum pernah parkir, atau server belum mengirim datanya (versi lama).
+  static ParkingSession? tryParse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    return ParkingSession(
+      id: json['id'] as String,
+      status: json['status'] as String,
+      locationName: json['location_name'] as String,
+      startedAt: DateTime.parse(json['started_at'] as String).toLocal(),
+      endedAt: DateTime.tryParse(json['ended_at'] as String? ?? '')?.toLocal(),
+      charged: json['charged_amount'] as int,
+      refunded: json['refunded_amount'] as int,
+    );
+  }
+
+  final String id;
+
+  /// active | closed | auto_closed | not_checked_out | corrected
+  final String status;
+  final String locationName;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+
+  /// Rupiah yang dipotong saat masuk.
+  final int charged;
+
+  /// Rupiah yang dikembalikan saat keluar.
+  final int refunded;
+
+  bool get isActive => status == 'active';
+
+  /// Petugas mencatat kendaraan keluar.
+  bool get isClosed => status == 'closed' && endedAt != null;
+}
+
 /// Satu saldo untuk satu kendaraan (schema UserWallet). Plat yang sama bisa punya beberapa saldo terpisah,
 /// masing-masing milik akun atau kartu yang berbeda.
 class Wallet {
@@ -74,6 +120,7 @@ class Wallet {
     required this.maxCards,
     required this.members,
     required this.maxMembers,
+    this.session,
   });
 
   factory Wallet.fromJson(Map<String, dynamic> j) => Wallet(
@@ -89,6 +136,7 @@ class Wallet {
         cards: [for (final c in j['cards'] as List) OwnedCard.fromJson(c as Map<String, dynamic>)],
         maxMembers: j['max_members'] as int,
         members: [for (final m in j['members'] as List) WalletMember.fromJson(m as Map<String, dynamic>)],
+        session: ParkingSession.tryParse(j['last_session']),
       );
 
   final String id;
@@ -111,6 +159,9 @@ class Wallet {
   final int maxCards;
   final List<WalletMember> members;
   final int maxMembers;
+
+  /// Parkir terakhir memakai saldo ini.
+  final ParkingSession? session;
 
   String get plate => formatPlate(plateNo);
   int get activeCards => cards.where((c) => c.isActive).length;
@@ -154,6 +205,9 @@ class Invitation {
 
 /// Isi QR kendaraan selalu berawalan ini, jadi QR lain ditolak tanpa bertanya ke server.
 bool isVehicleQr(String text) => text.startsWith('PV1.');
+
+/// QRIS (standar EMV) selalu diawali penanda format ini.
+bool isQris(String text) => text.startsWith('000201');
 
 /// Lokasi parkir yang menjual karcis.
 class ParkingLocation {
@@ -238,6 +292,7 @@ class TicketStatus {
     required this.validUntil,
     required this.useDate,
     this.parkedLocationName,
+    this.session,
   });
 
   factory TicketStatus.fromJson(Map<String, dynamic> j) => TicketStatus(
@@ -246,6 +301,7 @@ class TicketStatus {
         validUntil: DateTime.parse(j['valid_until'] as String),
         useDate: DateTime.parse(j['use_date'] as String),
         parkedLocationName: j['parked_location_name'] as String?,
+        session: ParkingSession.tryParse(j['last_session']),
       );
 
   /// unused | used | forfeited | expired | void
@@ -256,6 +312,9 @@ class TicketStatus {
 
   /// Lokasi tempat kendaraan masih tercatat parkir (belum checkout).
   final String? parkedLocationName;
+
+  /// Pemakaian terakhir karcis ini.
+  final ParkingSession? session;
 }
 
 class TopupResult {

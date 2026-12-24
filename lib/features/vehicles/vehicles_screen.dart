@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parking_status.dart';
 import '../../app/qris_view.dart';
 import '../../app/services.dart';
 import '../../app/widgets.dart';
@@ -119,6 +120,8 @@ class _WalletCardState extends State<_WalletCard> {
                 Text(v.type?.label ?? '', style: muted),
               ],
             ),
+            if (ParkingPanel.isRelevant(v.session, Services.of(context).clock()))
+              Padding(padding: const EdgeInsets.only(top: 16), child: ParkingPanel(v.session!)),
             const SizedBox(height: 16),
             Text(v.members.length > 1 ? 'Saldo bersama (${v.members.length} orang)' : 'Saldo parkir', style: muted),
             Text(rupiah(v.balance), style: text.headlineMedium?.copyWith(fontSize: 36)),
@@ -144,7 +147,11 @@ class _WalletCardState extends State<_WalletCard> {
                 ),
             const SizedBox(height: 16),
             BusyButton(
-              label: v.qrActive ? 'Tampilkan QR' : 'Buat QR',
+              label: !v.qrActive
+                  ? 'Buat QR'
+                  : v.session?.isActive ?? false
+                      ? 'Tampilkan QR untuk keluar'
+                      : 'Tampilkan QR',
               icon: Icons.qr_code_2,
               busy: _creating,
               onPressed: _qr,
