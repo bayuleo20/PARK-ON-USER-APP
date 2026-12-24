@@ -67,7 +67,8 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Tiga bentuk QR yang tidak boleh disamakan: QRIS memakai `QrisCard` (tampilan standar ASPI, tanpa logo Park-On di
   dalamnya; nama merchant dan NMID dibaca dari isi QRIS), karcis memakai `TicketCard`, kendaraan `VehicleQrPanel`.
 - Layar QR harus ringan di HP lama. QR hanya lewat `QrImage` (dihitung sekali per isi; jangan `QrImageView`), dan karcis
-  tanpa clip bentuk bebas atau bayangan kabur. Karcis bisa disimpan atau dibagikan sebagai gambar.
+  tanpa clip bentuk bebas atau bayangan kabur. Unduh dan Bagikan gambar memakai
+  `ImageActionBar`: dua tombol berdampingan di bawah layar (Bayu, 2026-12-24).
 
 ## Shorebird
 

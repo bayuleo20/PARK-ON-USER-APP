@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -30,6 +31,9 @@ abstract interface class QrTools {
 
   /// Bagikan gambar PNG yang sudah jadi, mis. karcis. [name] tanpa akhiran.
   Future<void> shareImage({required Uint8List png, required String name});
+
+  /// Simpan gambar PNG langsung ke Galeri HP.
+  Future<void> saveImage({required Uint8List png, required String name});
 
   Future<void> shareText(String text);
 }
@@ -77,6 +81,20 @@ class PlatformQrTools implements QrTools {
       ));
     } on Exception {
       throw const QrToolsFailure('Gambar tidak bisa dibagikan dari HP ini.');
+    }
+  }
+
+  @override
+  Future<void> saveImage({required Uint8List png, required String name}) async {
+    try {
+      await Gal.putImageBytes(png, name: name);
+    } on GalException catch (e) {
+      throw QrToolsFailure(switch (e.type) {
+        GalExceptionType.permissionDenied =>
+          'Park-On belum diizinkan menyimpan ke Galeri. Izinkan di pengaturan HP, atau pakai Bagikan.',
+        GalExceptionType.notEnoughSpace => 'Penyimpanan HP penuh. Hapus beberapa file, lalu coba lagi.',
+        _ => 'Gambar tidak bisa disimpan di HP ini. Pakai Bagikan.',
+      });
     }
   }
 

@@ -3,6 +3,8 @@
     <!-- Scan QR kendaraan dan tempel kartu. Keduanya opsional: app tetap jalan di HP tanpa NFC atau kamera. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.NFC"/>
+    <!-- Unduh karcis ke Galeri. Hanya diperlukan Android 10 ke bawah; versi baru tidak meminta izin. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.nfc" android:required="false"/>
 
@@ -10,6 +12,7 @@
          (kunci Keystore tidak ikut backup, jadi data terenkripsinya tidak bisa dibuka). -->
     <application
         android:allowBackup="false"
+        android:requestLegacyExternalStorage="true"
         android:fullBackupContent="false"
         android:label="Park-On"
         android:name="${applicationName}"

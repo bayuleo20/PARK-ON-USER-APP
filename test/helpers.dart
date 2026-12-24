@@ -144,6 +144,16 @@ class FakeQrTools implements QrTools {
     shared.add(name);
   }
 
+  final saved = <String>[];
+  String? saveError;
+
+  @override
+  Future<void> saveImage({required Uint8List png, required String name}) async {
+    if (saveError case final e?) throw QrToolsFailure(e);
+    image = png;
+    saved.add(name);
+  }
+
   @override
   Future<void> shareText(String text) async => shared.add(text);
 }

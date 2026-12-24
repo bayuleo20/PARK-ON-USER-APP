@@ -33,7 +33,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Untuk memindai QR kendaraan Park-On.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Untuk menyimpan gambar QR kendaraan Anda.</string>
+	<string>Untuk menyimpan gambar karcis dan QR kendaraan Anda.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Untuk membaca gambar QR kendaraan yang Anda pilih.</string>
 	<key>LSRequiresIPhoneOS</key>
