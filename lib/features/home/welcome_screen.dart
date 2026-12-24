@@ -13,6 +13,7 @@ import '../help/help_view.dart';
 import '../login/login_screen.dart';
 import '../tickets/buy_ticket_screen.dart';
 import '../tickets/tickets_screen.dart';
+import '../vehicles/join_screens.dart';
 
 /// Beranda sebelum masuk, sama dengan web pengguna. Karcis, cek saldo, dan isi saldo tidak perlu akun.
 class WelcomeScreen extends StatelessWidget {
@@ -87,6 +88,12 @@ class WelcomeScreen extends StatelessWidget {
                 title: 'Masuk atau daftar',
                 text: 'Parkir pakai QR di HP, tanpa kartu.',
                 onTap: login,
+              ),
+              ChoiceCard(
+                icon: Icons.group_add_outlined,
+                title: 'Gabung saldo bersama',
+                text: 'Punya kode undangan dari keluarga atau teman?',
+                onTap: () => open(JoinScreen(onLoggedIn: onLoggedIn)),
               ),
               TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),
             ],

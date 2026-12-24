@@ -357,6 +357,35 @@ void main() {
     expect(find.text('2 anggota'), findsOneWidget);
   });
 
+  testWidgets('diundang sebelum punya akun: kode dulu, lalu masuk, langsung bergabung', (tester) async {
+    final shared = walletJson(owner: false, qrActive: false, members: [memberJson('m0', owner: true), memberJson('m1', you: true)]);
+    final env = TestEnv()..me = meJson([]);
+    var valid = false;
+    env.on('POST /v1/user/invitations/accept', (_) {
+      if (!valid) return apiError(404, 'invitation_invalid', 'kode undangan salah');
+      env.me = meJson([shared]);
+      return jsonResp(200, shared);
+    });
+    await env.pumpApp(tester);
+    await tap(tester, 'Gabung saldo bersama');
+    await tester.enterText(find.byType(TextField), 'k7q2-m9xt-4h');
+    await tap(tester, 'Lanjut');
+    expect(env.callsTo('POST /v1/user/invitations/accept'), isEmpty);
+    await tester.enterText(find.byType(TextField), 'siti@contoh.com');
+    await tap(tester, 'Kirim kode');
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pumpAndSettle();
+    // Kode ditolak: sudah masuk, kodenya masih terisi dan bisa dicoba lagi.
+    expect(env.callsTo('POST /v1/user/invitations/accept').single.body, '{"code":"K7Q2M9XT4H"}');
+    expect(find.textContaining('ode undangan salah'), findsOneWidget);
+    valid = true;
+    await tap(tester, 'Gabung');
+    expect(find.text('Anda sudah bergabung'), findsOneWidget);
+    await tap(tester, 'Nanti saja');
+    expect(find.text('Kendaraan saya'), findsOneWidget);
+    expect(find.text('2 anggota'), findsOneWidget);
+  });
+
   test('kode undangan dibaca dari ketikan maupun seluruh pesan', () {
     expect(cleanInvitationCode('k7q2 m9xt 4h'), 'K7Q2M9XT4H');
     expect(cleanInvitationCode('K7Q2-M9XT-4H'), 'K7Q2M9XT4H');

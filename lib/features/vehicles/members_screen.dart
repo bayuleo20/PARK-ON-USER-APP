@@ -303,7 +303,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
       await Services.of(context).qrTools.shareText(
             'Pakai saldo parkir Park-On saya untuk ${widget.wallet.plate}.\n\n'
             'Kode undangan: $code\n\n'
-            'Buka Park-On, masuk ke akun, pilih "Gabung saldo bersama", lalu masukkan kodenya. '
+            'Buka Park-On, pilih "Gabung saldo bersama", lalu masukkan kodenya. '
             'Berlaku sampai ${_expiry()}.',
           );
     } on ApiFailure catch (e) {

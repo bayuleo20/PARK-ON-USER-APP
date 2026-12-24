@@ -9,12 +9,20 @@ import '../../app/widgets.dart';
 import '../../core/api_exception.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
+import '../login/login_screen.dart';
 import 'members_screen.dart';
 import 'vehicle_qr_screen.dart';
 
-/// Masukkan kode undangan untuk ikut memakai saldo orang lain.
+/// Masukkan kode undangan untuk ikut memakai saldo orang lain. Yang diundang sering belum punya akun, jadi layar
+/// ini juga dibuka dari beranda: kode dulu, lalu masuk, lalu bergabung otomatis tanpa mengetik ulang.
 class JoinScreen extends StatefulWidget {
-  const JoinScreen({super.key});
+  const JoinScreen({super.key, this.onLoggedIn, this.code});
+
+  /// Diisi bila dibuka sebelum masuk ke akun.
+  final VoidCallback? onLoggedIn;
+
+  /// Kode yang sudah diisi sebelum masuk. Langsung dipakai.
+  final String? code;
 
   @override
   State<JoinScreen> createState() => _JoinScreenState();
@@ -24,6 +32,15 @@ class _JoinScreenState extends State<JoinScreen> {
   final _code = InvitationCodeController();
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.code case final code?) {
+      _code.text = code;
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_join()));
+    }
+  }
 
   @override
   void dispose() {
@@ -46,6 +63,7 @@ class _JoinScreenState extends State<JoinScreen> {
     final code = _code.text;
     if (!isInvitationCodeComplete(code)) return setState(() => _error = 'Kode undangan terdiri dari 10 huruf dan angka.');
     FocusScope.of(context).unfocus();
+    if (widget.onLoggedIn case final onLoggedIn?) return _loginFirst(onLoggedIn, code);
     setState(() {
       _busy = true;
       _error = null;
@@ -66,6 +84,18 @@ class _JoinScreenState extends State<JoinScreen> {
     }
   }
 
+  void _loginFirst(VoidCallback onLoggedIn, String code) {
+    final navigator = Navigator.of(context);
+    unawaited(navigator.push(MaterialPageRoute<void>(
+      builder: (_) => LoginScreen(
+        onLoggedIn: () {
+          onLoggedIn();
+          unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => JoinScreen(code: code))));
+        },
+      ),
+    )));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Gabung saldo bersama')),
@@ -74,10 +104,9 @@ class _JoinScreenState extends State<JoinScreen> {
             Text('Masukkan kode undangan', style: Theme.of(context).textTheme.headlineSmall),
             TextField(
               controller: _code,
-              autofocus: true,
+              autofocus: widget.code == null,
               enabled: !_busy,
               autocorrect: false,
-              keyboardType: TextInputType.visiblePassword,
               textCapitalization: TextCapitalization.characters,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: 2),
@@ -87,7 +116,7 @@ class _JoinScreenState extends State<JoinScreen> {
               onSubmitted: (_) => _join(),
             ),
             if (_error != null) StatusBanner(tone: Tone.error, title: _error!),
-            BusyButton(label: 'Gabung', busy: _busy, onPressed: _join),
+            BusyButton(label: widget.onLoggedIn == null ? 'Gabung' : 'Lanjut', busy: _busy, onPressed: _join),
             BusyButton(label: 'Tempel kode', icon: Icons.copy, primary: false, onPressed: _busy ? null : _paste),
             const Note('Kodenya dibuat pemilik saldo lewat Tambah anggota.'),
           ],
