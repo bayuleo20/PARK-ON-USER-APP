@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/services.dart';
 import '../../app/theme.dart';
 import '../help/account_screen.dart';
+import '../locations/locations_screen.dart';
 import '../tickets/tickets_screen.dart';
 import '../vehicles/vehicles_screen.dart';
 
@@ -39,7 +40,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const ParkOnLogo(onDark: true)),
+        appBar: AppBar(
+          title: const ParkOnLogo(onDark: true),
+          actions: [
+            // Tinggi app bar tetap, jadi huruf besar dibatasi supaya tidak meluber.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: () =>
+                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const LocationsScreen())),
+                icon: const Icon(Icons.place_outlined),
+                label: const Text('Lokasi parkir'),
+              ),
+            ),
+          ],
+        ),
         body: IndexedStack(
           index: _tab,
           children: [

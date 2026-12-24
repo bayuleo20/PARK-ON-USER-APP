@@ -99,7 +99,9 @@ void main() {
     expect(find.text('Kirim kode'), findsOneWidget);
     await back(tester);
     expect(find.text('Mau parkir?'), findsOneWidget);
-    await tap(tester, 'Bantuan');
+    await tap(tester, 'Bantuan dan CS');
+    expect(find.text('Chat lewat WhatsApp'), findsOneWidget);
+    expect(find.text('Nomor contoh, belum aktif.'), findsOneWidget);
     expect(find.text('Kartu saya hilang.'), findsOneWidget);
   });
 

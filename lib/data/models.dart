@@ -211,19 +211,48 @@ bool isQris(String text) => text.startsWith('000201');
 
 /// Lokasi parkir yang menjual karcis.
 class ParkingLocation {
-  const ParkingLocation({required this.id, required this.name, required this.areaName, required this.tenantName});
+  const ParkingLocation({
+    required this.id,
+    required this.name,
+    required this.areaName,
+    required this.tenantName,
+    this.kind,
+    this.lat,
+    this.lng,
+  });
 
   factory ParkingLocation.fromJson(Map<String, dynamic> j) => ParkingLocation(
         id: j['id'] as String,
         name: j['name'] as String,
         areaName: j['area_name'] as String,
         tenantName: j['tenant_name'] as String,
+        kind: j['kind'] as String?,
+        lat: (j['lat'] as num?)?.toDouble(),
+        lng: (j['lng'] as num?)?.toDouble(),
       );
 
   final String id;
   final String name;
   final String areaName;
   final String tenantName;
+  final String? kind;
+  final double? lat;
+  final double? lng;
+
+  String? get kindLabel => switch (kind) {
+        'tju' => 'Parkir tepi jalan',
+        'kantong' => 'Kantong parkir',
+        'gedung' => 'Gedung parkir',
+        _ => null,
+      };
+
+  /// Titik lokasi di Google Maps, atau null jika admin belum mengisi koordinatnya.
+  Uri? get mapsLink => lat == null || lng == null
+      ? null
+      : Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$lat,$lng'});
+
+  bool matches(String query) =>
+      '$name $areaName $tenantName'.toLowerCase().contains(query.trim().toLowerCase());
 }
 
 class TicketQuote {

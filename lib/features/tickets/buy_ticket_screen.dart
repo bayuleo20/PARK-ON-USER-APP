@@ -165,10 +165,9 @@ class _BuyTicketScreenState extends State<BuyTicketScreen> {
 
   List<Widget> _locationStep() {
     final all = _locations;
-    final q = _search.trim().toLowerCase();
     final shown = [
       for (final l in all ?? const <ParkingLocation>[])
-        if ('${l.name} ${l.areaName} ${l.tenantName}'.toLowerCase().contains(q)) l,
+        if (l.matches(_search)) l,
     ];
     return [
       _title('Di mana Anda parkir?'),

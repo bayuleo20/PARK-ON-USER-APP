@@ -12,7 +12,8 @@ App untuk petugas parkir ada di repo lain.
 - Kendaraan: tambah sendiri, hubungkan kartu, isi saldo, QR kendaraan (tampilkan, bagikan, ganti, matikan), blokir kartu,
   undang orang lain memakai saldo yang sama.
 - Karcis: beli untuk lokasi dan tanggal tertentu, simpan di HP, tampilkan QR tanpa sinyal.
-- Akun dan bantuan.
+- Lokasi parkir: daftar per daerah, cari, dan buka titiknya di Google Maps.
+- Akun, kontak CS lewat WhatsApp, dan bantuan.
 
 Isi saldo dan karcis dibayar dengan QRIS Midtrans atau simulasi, mengikuti backend. Kode OTP dikirim lewat email bila backend sudah diatur; selain itu simulasi. Riwayat parkir, notifikasi, komplain, dan tunggakan
 belum ada karena endpoint-nya belum ada di backend.
@@ -29,7 +30,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 | Dart define | Arti |
 |---|---|
 | `API_BASE_URL` | Alamat backend. Default `http://10.0.2.2:8080` (dari emulator Android ke laptop). |
-| `CS_WHATSAPP` | Nomor WhatsApp CS, format `628xxxx`. Kosong = tombol chat tidak tampil. |
+| `CS_WHATSAPP` | Nomor WhatsApp CS, format `628xxxx`. Kosong = nomor contoh yang belum aktif. |
 
 HTTP tanpa TLS hanya jalan di build debug.
 
@@ -89,7 +90,7 @@ berarti membuat rilis Shorebird baru, karena patch harus memakai nilai yang sama
 | `FIREBASE_SERVICE_ACCOUNT_EMAIL` | Service account dengan role Firebase App Distribution Admin |
 | `SERVER_ACCESS_KEY` (opsional) | Kunci akses server uji di Cloudflare |
 | `SHOREBIRD_TOKEN` | API key Shorebird untuk rilis dan patch |
-| `CS_WHATSAPP` (opsional) | Nomor WhatsApp CS |
+| `CS_WHATSAPP` (opsional) | Nomor WhatsApp CS. Kosong = nomor contoh |
 
 Grup tester bawaan `internal`, bisa diganti lewat variable `FIREBASE_TESTER_GROUPS`.
 
