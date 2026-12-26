@@ -14,6 +14,7 @@ import 'package:park_on_user/core/config.dart';
 import 'package:park_on_user/core/secure_store.dart';
 import 'package:park_on_user/data/account_controller.dart';
 import 'package:park_on_user/data/card_controller.dart';
+import 'package:park_on_user/data/intro_seen.dart';
 import 'package:park_on_user/data/ticket_controller.dart';
 import 'package:park_on_user/device/card_reader.dart';
 import 'package:park_on_user/device/qr_tools.dart';
@@ -79,7 +80,9 @@ class TestEnv {
 
   Future<void> login() => auth.verifyOtp(email: 'siti@contoh.com', code: '123456');
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  /// [introSeen] false = slide pengenalan mengikuti isi [store], seperti di HP yang baru memasang app.
+  Future<void> pumpApp(WidgetTester tester, {bool introSeen = true}) async {
+    if (introSeen) store.values['intro.seen'] = '1';
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -89,6 +92,7 @@ class TestEnv {
       account: account,
       tickets: tickets,
       cards: cards,
+      introSeen: IntroSeen(store),
       cardReader: cardReader,
       qrTools: qrTools,
       clock: () => now,

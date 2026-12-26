@@ -26,6 +26,9 @@ Bahasa dokumentasi, komentar kode, dan teks UI: Indonesia. Nama identifier kode:
 - Petugas tidak menerima tunai. Jangan menulis teks yang menyuruh membayar tunai ke petugas.
 - Isi saldo dan karcis dibayar dengan QRIS Midtrans atau dummy, mengikuti backend. App harus jalan dengan keduanya.
   Lunas atau tidaknya hanya ditentukan server. Catatan "Uji coba" dihapus saat Park-On menerima uang sungguhan.
+- Slide pengenalan (Bayu, 2026-12-24) tampil sekali untuk pengguna baru dan menonjolkan untungnya mendaftar, terutama bayar sekali untuk
+  banyak lokasi seharian. Syaratnya wajib tertulis: daerah dan pengelola sama, keluar dicatat petugas. Karcis juga berlaku begitu,
+  jadi jangan ditulis khusus untuk yang mendaftar.
 - Beranda sebelum masuk (Bayu, 2026-12-24): gambar parkir dengan tombol "Beli karcis", lalu "Cek saldo", "Isi saldo", "Masuk atau daftar",
   dan "Gabung saldo bersama" (kode undangan dulu, lalu masuk, lalu bergabung otomatis). Karcis, cek saldo, dan isi saldo bisa tanpa masuk.
   Pengguna yang sudah masuk langsung ke tab Kendaraan.

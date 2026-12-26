@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/home/home_screen.dart';
 import '../features/home/welcome_screen.dart';
+import '../features/intro/intro_screen.dart';
+import '../features/login/login_screen.dart';
 import 'services.dart';
 import 'splash.dart';
 import 'theme.dart';
@@ -32,8 +34,13 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
 
   Future<void> _start() async {
     _sub = _services.auth.sessionEnded.listen(_onSessionEnded);
-    await Future.wait([_services.auth.load(), _services.tickets.load(), _services.cards.load()]);
-    if (_services.auth.isLoggedIn) await _services.account.loadCache();
+    final Services(:auth, :account, :tickets, :cards, :introSeen) = _services;
+    await Future.wait([auth.load(), tickets.load(), cards.load(), introSeen.load()]);
+    // Bukan pengguna baru, mis. app diperbarui dari versi sebelum ada slide.
+    if (auth.isLoggedIn || [tickets.upcoming, tickets.past, tickets.orders, cards.orders].any((l) => l.isNotEmpty)) {
+      unawaited(introSeen.mark());
+    }
+    if (auth.isLoggedIn) await account.loadCache();
     if (!mounted) return;
     setState(() => _ready = true);
     unawaited(_services.tickets.syncOrders());
@@ -51,6 +58,14 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
   void _onLoggedIn() {
     _navigator.currentState?.popUntil((r) => r.isFirst);
     setState(() => _endMessage = null);
+  }
+
+  void _closeIntro({bool register = false}) {
+    setState(() => unawaited(_services.introSeen.mark()));
+    if (!register) return;
+    unawaited(_navigator.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => LoginScreen(onLoggedIn: _onLoggedIn)),
+    ));
   }
 
   @override
@@ -77,6 +92,8 @@ class _ParkOnUserAppState extends State<ParkOnUserApp> {
             ? const Scaffold(backgroundColor: ParkOnColors.brand)
             : _services.auth.isLoggedIn
                 ? const HomeScreen()
-                : WelcomeScreen(notice: _endMessage, onLoggedIn: _onLoggedIn),
+                : _services.introSeen.value
+                    ? WelcomeScreen(notice: _endMessage, onLoggedIn: _onLoggedIn)
+                    : IntroScreen(onRegister: () => _closeIntro(register: true), onSkip: _closeIntro),
       );
 }

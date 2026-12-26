@@ -5,6 +5,7 @@ App untuk petugas parkir ada di repo lain.
 
 ## Yang sudah ada
 
+- Slide pengenalan (untungnya mendaftar) sekali saja, saat app pertama kali dibuka.
 - Beranda tanpa masuk: "Beli karcis", "Cek saldo", "Isi saldo", dan "Masuk atau daftar".
 - Cek saldo dan isi saldo tanpa masuk: tempel kartu (NFC), scan QR, atau pilih gambar QR. Cadangan: plat dan 4 karakter
   terakhir nomor kartu.
