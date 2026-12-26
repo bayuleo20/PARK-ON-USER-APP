@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../app/services.dart';
 import '../../app/widgets.dart';
 import '../../core/app_update.dart';
+import 'cs_contact_card.dart';
 
 /// Pertanyaan umum. Isinya mengikuti aturan produk di AGENTS.md; ubah bersama jika aturan berubah.
 const _faq = [
@@ -62,7 +61,7 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Bantuan')),
+        appBar: AppBar(title: const Text('Bantuan dan CS')),
         body: const PageBody(children: [HelpView()]),
       );
 }
@@ -72,39 +71,27 @@ class HelpView extends StatelessWidget {
   const HelpView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final wa = Services.of(context).config.whatsappLink('Halo CS Park-On, saya butuh bantuan.');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
-      children: [
-        if (wa != null)
-          BusyButton(
-            label: 'Chat CS lewat WhatsApp',
-            icon: Icons.chat_outlined,
-            onPressed: () async {
-              final opened = await launchUrl(wa, mode: LaunchMode.externalApplication).catchError((_) => false);
-              if (!opened && context.mounted) showMessage(context, 'WhatsApp tidak bisa dibuka di HP ini.');
-            },
-          )
-        else
-          const Text('Ada kendala? Tanyakan ke petugas parkir di lokasi.'),
-        Card(
-          child: Column(
-            children: [
-              for (final (q, a) in _faq)
-                ExpansionTile(
-                  title: Text(q, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  shape: const Border(),
-                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [Text(a)],
-                ),
-            ],
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          const CsContactCard(),
+          Text('Pertanyaan umum', style: Theme.of(context).textTheme.titleMedium),
+          Card(
+            child: Column(
+              children: [
+                for (final (q, a) in _faq)
+                  ExpansionTile(
+                    title: Text(q, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    shape: const Border(),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [Text(a)],
+                  ),
+              ],
+            ),
           ),
-        ),
-        const Text('Pembaruan app: $appUpdate', textAlign: TextAlign.center),
-      ],
-    );
-  }
+          const Text('Pembaruan app: $appUpdate', textAlign: TextAlign.center),
+        ],
+      );
 }

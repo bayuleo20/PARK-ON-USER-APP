@@ -10,6 +10,7 @@ import '../../core/format.dart';
 import '../card/card_lookup_screen.dart';
 import '../card/pending_card_topups.dart';
 import '../help/help_view.dart';
+import '../locations/locations_screen.dart';
 import '../login/login_screen.dart';
 import '../tickets/buy_ticket_screen.dart';
 import '../tickets/tickets_screen.dart';
@@ -95,7 +96,28 @@ class WelcomeScreen extends StatelessWidget {
                 text: 'Punya kode undangan dari keluarga atau teman?',
                 onTap: () => open(JoinScreen(onLoggedIn: onLoggedIn)),
               ),
-              TextButton(onPressed: () => open(const HelpScreen()), child: const Text('Bantuan')),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: _Tile(
+                        title: 'Lokasi parkir',
+                        mark: Icon(Icons.place_outlined, size: 32, color: scheme.primary),
+                        onTap: () => open(const LocationsScreen()),
+                      ),
+                    ),
+                    Expanded(
+                      child: _Tile(
+                        title: 'Bantuan dan CS',
+                        mark: Icon(Icons.chat_outlined, size: 32, color: scheme.primary),
+                        onTap: () => open(const HelpScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           );
         },
